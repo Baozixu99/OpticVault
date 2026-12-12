@@ -1,4 +1,6 @@
-# OpticVault 1.0 integration manual
+# OpticVault 2.0 integration manual
+
+[GitHub repository](https://github.com/Baozixu99/OpticVault)
 
 Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.
 

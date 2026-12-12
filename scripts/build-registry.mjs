@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const base = join(root, 'src', 'capsules')
 const out = join(root, 'public')
 const registry = join(out, 'r')
+const repository = 'https://github.com/Baozixu99/OpticVault'
 const location = new URL(process.env.OPTIC_ORIGIN ?? 'https://baozixu99.github.io/OpticVault/')
 const origin = location.origin + location.pathname.replace(/\/+$/, '')
 const dirs = (await readdir(base, { withFileTypes: true })).filter((e) => e.isDirectory())
@@ -45,9 +46,9 @@ for (const dir of dirs) {
       if (c.type === 'select') assert(Object.hasOwn(c.options, val))
     }
   }
+  if (m.action) bilingual(m.action)
   if (m.data) {
     assert(m.dataType && m.validate(m.data) && !m.validate(null) && !m.validate([]) && !m.validate([{}]))
-    bilingual(m.action)
   }
   const item = {
     name: m.id,
@@ -69,6 +70,8 @@ const compact = [
   '',
   '> Standalone React 19 simulations. Choose one registry item. Give its parent a width and height.',
   '',
+  '- [GitHub](' + repository + ')',
+  '',
   '## Integration',
   '',
   '- [Full manual](' + origin + '/llms-full.txt)',
@@ -78,7 +81,8 @@ const compact = [
   '',
 ]
 const full = [
-  '# OpticVault 1.0 integration manual',
+  '# OpticVault 2.0 integration manual',
+  '[GitHub repository](' + repository + ')',
   'Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.',
   'Installation uses a configured shadcn project. Import the default export from the installed file, adjusting its path to your component alias. Use WebGL2 for Three.js and shader capsules. The wind tunnel probes framebuffer support at runtime and can fall back to packed textures or a CPU solve.',
   'Use light for alpha-composited jewel tones and ink absorption, dark for emissive edges. Set runState to active for pointer input, ambient for a 30 Hz budget with maxDpr 1.25, paused for hidden tabs. Before unmounting an offscreen viewport, capture the canvas if needed. Recreate it on return. Telemetry is sampled at half-second intervals. Keep data arrays stable and immutable. Increment action to emit a discrete event.',

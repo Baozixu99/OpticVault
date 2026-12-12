@@ -1,5 +1,7 @@
 # OpticVault
 
+[GitHub 源码仓库](https://github.com/Baozixu99/OpticVault)
+
 **10 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT · [English](README.md) · [在线预览](https://baozixu99.github.io/OpticVault/)
 
 在陈列墙上直接拨动光学仪器，打开实验舱查看压强投影、慢放骑行骨骼，或发射一束穿透棱镜的信号。每个组件都能作为单个 TSX 文件接入项目。几何体、精灵贴图、着色器和大陆轮廓全部由本地代码生成。构建后通过本地 HTTP 服务即可断网运行。

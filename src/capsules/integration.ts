@@ -48,6 +48,13 @@ export function propsTable(meta: Meta, lang: Lang = 'en') {
       '0',
       meta.action[lang] + (zh ? '（递增触发）' : ' (increment to trigger)'),
     ])
+  if (meta.controls.progress)
+    rows.push([
+      'onProgressChange',
+      '(progress: number) => void',
+      '—',
+      zh ? '拆解进度回调' : 'Scrub progress callback',
+    ])
   if (meta.controls.zoom)
     rows.push(['onZoomChange', '(level: number) => void', '—', zh ? '缩放回调' : 'Zoom callback'])
   return [

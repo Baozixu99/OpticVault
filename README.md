@@ -1,5 +1,7 @@
 # OpticVault
 
+[GitHub repository](https://github.com/Baozixu99/OpticVault)
+
 **10 interactive simulations for React 19** · TypeScript · MIT · [简体中文](README.zh-CN.md) · [Live gallery](https://baozixu99.github.io/OpticVault/)
 
 Inspect a pressure solver, take a particle rig down to one-fifth speed, or fire a signal through a crystal. Each capsule runs inside the gallery, expands into a lab, and ships as one TSX file. Geometry, shaders, continent outlines and sprite textures are generated locally. Once built, the site runs from a local HTTP server without access to the internet.

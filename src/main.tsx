@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
+import { repository } from './site/repository'
 import { ArrowUp } from 'lucide-react'
 import { Preferences, dictionary } from './site/i18n'
 import { capsules } from './capsules'
@@ -19,7 +20,7 @@ function App() {
   const [query, search] = useState('')
   const [lab, open] = useState<Entry>()
   const [guide, show] = useState(false)
-  const [count, setCount] = useState(0)
+  const count = capsules.length
   const hidden = useHidden()
   const ui = useMemo(() => ({ lang, theme }), [lang, theme])
   const t = dictionary[lang]
@@ -62,7 +63,7 @@ function App() {
         toggle={() => pause(!paused)}
         guide={() => show(true)}
       />
-      <ViewportScheduler paused={paused || hidden} covered={!!lab || guide} onCount={setCount}>
+      <ViewportScheduler paused={paused || hidden} covered={!!lab || guide}>
         <BentoWall
           items={items}
           open={open}
@@ -73,7 +74,12 @@ function App() {
         />
       </ViewportScheduler>
       <footer className="wrapper flex items-center justify-between">
-        <span>OpticVault &nbsp; / &nbsp; MIT &nbsp; · &nbsp; {t.offline}</span>
+        <span>
+          <a href={repository} target="_blank" rel="noopener noreferrer">
+            OpticVault
+          </a>{' '}
+          &nbsp; / &nbsp; MIT &nbsp; · &nbsp; {t.offline}
+        </span>
         <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
           {t.back}
           <ArrowUp size={14} />

@@ -13,6 +13,8 @@ import {
   Activity,
   Languages,
 } from 'lucide-react'
+import { repository } from '../repository'
+import { Github } from 'lucide-react'
 import { useUI } from '../i18n'
 import type { Category, Theme } from '../../capsules/types'
 import { HeroStrip } from './HeroStrip'
@@ -65,9 +67,19 @@ export function Navbar(p: Props) {
             <img src="./optic.svg" alt="" width="36" height="36" />
             OpticVault
           </a>
-          <span className="version">v1.0</span>
+          <span className="version">v2.0</span>
           <HeroStrip count={p.count} id={p.first} paused={p.paused} />
           <div className="actions flex items-center ml-auto">
+            <a
+              className="repo-link"
+              href={repository}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="OpticVault · GitHub"
+              title="GitHub"
+            >
+              <Github size={19} />
+            </a>
             <button onClick={p.guide} title={t.guide}>
               <BookOpen size={17} />
               <span>{t.guide}</span>

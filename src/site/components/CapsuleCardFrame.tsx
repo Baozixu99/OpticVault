@@ -2,15 +2,26 @@ import { memo, useState } from 'react'
 import { ArrowUpRight, Box, Cpu, PenTool, Layers, Activity, Pause, Move3D, Grid3X3 } from 'lucide-react'
 import type { Entry, Stats } from '../../capsules/types'
 import { useCapsuleLifecycle } from '../../scheduler/useCapsuleLifecycle'
+import { EngineBoundary, EngineSkeleton } from './EngineBoundary'
 import { useUI } from '../i18n'
+// Cold overflow cards use a local frame captured from the same renderer.
+const previews = import.meta.glob<string>('../previews/*.webp', {
+  eager: true,
+  query: '?url&no-inline',
+  import: 'default',
+})
 const engineIcons = { 'Three.js': Box, WebGL2: Cpu, 'Canvas 2D': PenTool, 'SVG + Canvas': Layers }
 export const Card = memo(function Card({ item, open }: { item: Entry; open: (item: Entry) => void }) {
   const { theme, lang, t } = useUI()
   const { Component, engine, size, title, order } = item
   const Engine = engineIcons[engine]
+  const gpu = engine === 'Three.js' || engine === 'WebGL2'
   const { mounted, state, focus, surface, snapshot, ready, onReady, frame, maxDpr } = useCapsuleLifecycle(
-    engine === 'Three.js' || engine === 'WebGL2',
+    gpu,
+    theme,
   )
+  const poster = previews['../previews/' + item.id + '-' + theme + '.webp']
+  const still = snapshot || (gpu && !ready ? poster : undefined)
   const [grid, toggleGrid] = useState(false)
   const gridLabel = item.controls.vectorGrid?.label[lang]
   const [stats, report] = useState<Stats>()
@@ -23,7 +34,7 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
       className={'card tile-' + size}
       ref={frame}
       data-id={item.id}
-      data-gpu={engine === 'Three.js' || engine === 'WebGL2'}
+      data-gpu={gpu}
       data-state={state}
       data-ready={ready}
       onPointerEnter={() => focus(true)}
@@ -63,19 +74,27 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
         </button>
       </div>
       <div className="surface" ref={surface}>
-        {snapshot && (
-          <img alt="" className={mounted && ready ? 'snapshot restoring' : 'snapshot'} src={snapshot} />
+        {!mounted && !still && <EngineSkeleton />}
+        {still && (
+          <img
+            loading={snapshot ? 'eager' : 'lazy'}
+            alt=""
+            className={mounted && ready ? 'snapshot restoring' : 'snapshot'}
+            src={still}
+          />
         )}
         {mounted && (
-          <Component
-            theme={theme}
-            lang={lang}
-            runState={asleep ? 'paused' : state}
-            maxDpr={maxDpr}
-            onTelemetry={report}
-            onReady={onReady}
-            {...(gridLabel ? { vectorGrid: grid } : {})}
-          />
+          <EngineBoundary>
+            <Component
+              theme={theme}
+              lang={lang}
+              runState={asleep ? 'paused' : state}
+              maxDpr={maxDpr}
+              onTelemetry={report}
+              onReady={onReady}
+              {...(gridLabel ? { vectorGrid: grid } : {})}
+            />
+          </EngineBoundary>
         )}
       </div>
       <div className="card-base flex items-center">
@@ -86,7 +105,13 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
         {big && (
           <span className="interact flex items-center gap-1.5">
             <Move3D size={14} />
-            {t.drag} · Ctrl + {t.zoom}
+            {item.controls.progress ? (
+              t.scrub
+            ) : (
+              <>
+                {t.drag} · Ctrl + {t.zoom}
+              </>
+            )}
           </span>
         )}
         <span className="probe inline-flex items-center ml-auto">

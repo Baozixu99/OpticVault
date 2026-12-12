@@ -2,6 +2,8 @@
 
 > Standalone React 19 simulations. Choose one registry item. Give its parent a width and height.
 
+- [GitHub](https://github.com/Baozixu99/OpticVault)
+
 ## Integration
 
 - [Full manual](https://baozixu99.github.io/OpticVault/llms-full.txt)

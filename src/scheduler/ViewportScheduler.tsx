@@ -8,36 +8,61 @@ import {
   type ReactNode,
 } from 'react'
 import type { RunState } from '../capsules/types'
+
+export const MAX_ACTIVE_WEBGL = 6
 export type Mode = RunState | 'hibernated'
 type Slot = {
   visible: boolean
   focus: boolean
   gpu: boolean
   state: Mode
+  used: number
   update: (mode: Mode) => void
 }
 
-// A single observer arbitrates GPU leases across the entire gallery. Losing
-// cards snapshot before their React subtree is detached. Pausing keeps leases.
+// One observer for the wall. The stage owns an exclusive lease while open.
+// Within the wall prefer pointer focus, distance to the viewport centre,
+// then most recently used on a tie. Release before granting new leases.
 export class Pool {
   slots = new Map<Element, Slot>()
   observer?: IntersectionObserver
   paused = false
   covered = false
-  count = 0
-  onCount = (_n: number) => {}
+  private tick = 0
+  private frame = 0
+  private crowded = false
+  private reposition = () => {
+    if (this.crowded && !this.frame)
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0
+        this.reconcile()
+      })
+  }
+  listen() {
+    window.addEventListener('scroll', this.reposition, { passive: true })
+    window.addEventListener('resize', this.reposition)
+    return () => {
+      window.removeEventListener('scroll', this.reposition)
+      window.removeEventListener('resize', this.reposition)
+      cancelAnimationFrame(this.frame)
+      this.observer?.disconnect()
+      this.observer = undefined
+    }
+  }
   observe(el: Element, gpu: boolean, update: Slot['update']) {
     this.observer ??= new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const slot = this.slots.get(entry.target)
-          if (slot) slot.visible = entry.isIntersecting && entry.intersectionRatio > 0
+          if (!slot) continue
+          slot.visible = entry.isIntersecting && entry.intersectionRatio > 0
+          if (!slot.visible) slot.focus = false
         }
         this.reconcile()
       },
       { threshold: [0, 0.001] },
     )
-    this.slots.set(el, { visible: false, focus: false, gpu, state: 'hibernated', update })
+    this.slots.set(el, { visible: false, focus: false, gpu, state: 'hibernated', used: 0, update })
     this.observer.observe(el)
     return () => {
       this.observer?.unobserve(el)
@@ -47,27 +72,45 @@ export class Pool {
   }
   focus(el: Element, value: boolean) {
     const slot = this.slots.get(el)
-    if (slot && slot.focus !== value) {
-      slot.focus = value
-      this.reconcile()
+    if (!slot || slot.focus === value) return
+    if (value) {
+      for (const other of this.slots.values()) other.focus = false
+      slot.used = ++this.tick
     }
+    slot.focus = value
+    this.reconcile()
   }
   reconcile() {
-    let available = 6,
-      running = 0
-    const next = new Map<Slot, Mode>()
-    const ordered = [...this.slots.values()].sort((a, b) => Number(b.focus) - Number(a.focus))
-    for (const s of ordered) {
-      const asleep = this.covered || !s.visible || (s.gpu && available-- <= 0)
-      const mode = asleep ? 'hibernated' : this.paused ? 'paused' : s.focus ? 'active' : 'ambient'
-      if (mode === 'ambient' || mode === 'active') running++
-      if (mode !== s.state) next.set(s, mode)
+    const candidates = [...this.slots].filter(([, s]) => !this.covered && s.visible && s.gpu)
+    this.crowded = candidates.length > MAX_ACTIVE_WEBGL
+    if (this.crowded) {
+      const distances = new Map<Slot, number>()
+      for (const [el, slot] of candidates) {
+        const r = el.getBoundingClientRect()
+        distances.set(slot, (r.left + r.right - innerWidth) ** 2 + (r.top + r.bottom - innerHeight) ** 2)
+      }
+      candidates.sort(
+        ([, a], [, b]) =>
+          Number(b.focus) - Number(a.focus) || distances.get(a)! - distances.get(b)! || b.used - a.used,
+      )
     }
-    for (const [s, mode] of next) {
-      s.state = mode
-      s.update(mode)
+    const chosen = new Set(candidates.slice(0, MAX_ACTIVE_WEBGL).map(([, s]) => s))
+    const wake: Slot[] = []
+    for (const slot of this.slots.values()) {
+      if (this.covered || !slot.visible || (slot.gpu && !chosen.has(slot))) {
+        if (slot.state !== 'hibernated') {
+          slot.state = 'hibernated'
+          slot.update(slot.state)
+        }
+      } else wake.push(slot)
     }
-    if (this.count !== running) this.onCount((this.count = running))
+    for (const slot of wake) {
+      const mode = this.paused ? 'paused' : slot.focus ? 'active' : 'ambient'
+      if (slot.state === mode) continue
+      if (slot.state === 'hibernated' || mode === 'active') slot.used = ++this.tick
+      slot.state = mode
+      slot.update(mode)
+    }
   }
 }
 const Context = createContext<Pool | null>(null)
@@ -89,20 +132,17 @@ export function ViewportScheduler({
   children,
   paused,
   covered,
-  onCount,
 }: {
   children: ReactNode
   paused: boolean
   covered: boolean
-  onCount: (n: number) => void
 }) {
   const pool = useMemo(() => new Pool(), [])
   useLayoutEffect(() => {
-    pool.onCount = onCount
     pool.paused = paused
     pool.covered = covered
     pool.reconcile()
-  }, [pool, paused, covered, onCount])
-  useLayoutEffect(() => () => pool.observer?.disconnect(), [pool])
+  }, [pool, paused, covered])
+  useLayoutEffect(() => pool.listen(), [pool])
   return <Context.Provider value={pool}>{children}</Context.Provider>
 }

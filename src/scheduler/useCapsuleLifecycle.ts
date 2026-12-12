@@ -1,4 +1,5 @@
 import { useCallback, useState, useRef, useLayoutEffect } from 'react'
+import type { Theme } from '../capsules/types'
 import { usePool, type Mode } from './ViewportScheduler'
 // Capture the frame before WebGL teardown. Keep the synchronous encoder small
 // and replace the preview with the full-size WebP once it finishes encoding.
@@ -26,7 +27,7 @@ function capture(canvas: HTMLCanvasElement, publish: (url: string) => void) {
     0.85,
   )
 }
-export function useCapsuleLifecycle(gpu: boolean) {
+export function useCapsuleLifecycle(gpu: boolean, theme: Theme) {
   const pool = usePool()
   const surface = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLElement>(null)
@@ -37,6 +38,14 @@ export function useCapsuleLifecycle(gpu: boolean) {
   const [cap, setCap] = useState(1.25)
   const generation = useRef(0)
   const [snapshot, setSnapshot] = useState('')
+  const currentTheme = useRef(theme)
+  useLayoutEffect(() => {
+    if (currentTheme.current !== theme) {
+      generation.current++
+      currentTheme.current = theme
+      setSnapshot('')
+    }
+  }, [theme])
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => {
     // A late high-resolution encode cannot replace a frame that already resumed.

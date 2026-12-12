@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, memo } from 'react'
+import { EngineBoundary, EngineSkeleton } from './EngineBoundary'
+import { useLayoutEffect, useState, useEffect, useRef, memo } from 'react'
 import {
   Maximize,
   Minimize,
@@ -188,6 +189,9 @@ function Lab({ item, hidden }: { item: Entry; hidden: boolean }) {
   const [full, maximize] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   const { Component } = item
+  // The wall must relinquish its contexts before a cached lazy stage mounts.
+  const [exclusive, grant] = useState(false)
+  useLayoutEffect(() => grant(true), [])
   useEffect(() => {
     const sync = () => maximize(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', sync)
@@ -207,6 +211,7 @@ function Lab({ item, hidden }: { item: Entry; hidden: boolean }) {
     ...params,
     data,
     action,
+    onProgressChange: (progress: number) => update((p) => ({ ...p, progress })),
     onZoomChange: (zoom: number) => update((p) => ({ ...p, zoom })),
   }
   const jsx = usage(
@@ -257,16 +262,22 @@ function Lab({ item, hidden }: { item: Entry; hidden: boolean }) {
             </button>
           </div>
           <div className="surface">
-            <Component
-              key={version}
-              theme={local}
-              lang={lang}
-              runState={hidden || paused ? 'paused' : 'active'}
-              timeScale={speed}
-              maxDpr={Math.min(2, window.devicePixelRatio)}
-              onTelemetry={report}
-              {...injected}
-            />
+            {exclusive ? (
+              <EngineBoundary>
+                <Component
+                  key={version}
+                  theme={local}
+                  lang={lang}
+                  runState={hidden || paused ? 'paused' : 'active'}
+                  timeScale={speed}
+                  maxDpr={Math.min(2, window.devicePixelRatio)}
+                  onTelemetry={report}
+                  {...injected}
+                />
+              </EngineBoundary>
+            ) : (
+              <EngineSkeleton />
+            )}
           </div>
           <div className="lab-base flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5">
