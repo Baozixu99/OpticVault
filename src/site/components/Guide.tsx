@@ -1,0 +1,18 @@
+import {useState} from 'react'
+import { ArrowUpRight,Terminal } from 'lucide-react'
+import { useUI } from '../i18n'
+import {cli,CopyButton,Overlay} from './Controls'
+import {capsules} from '../../capsules'
+
+export function Guide({initial,close}:{initial?:string;close:()=>void}){
+ const {t,lang}=useUI()
+ const [id,set]=useState(initial??capsules[0]?.id)
+ const entry=capsules.find(c=>c.id===id)
+ return <Overlay label={t.guide} close={close} small>
+ <h2>{t.guide}</h2><p>{t.intro}</p>
+ {entry&&<><label>{t.select}<select value={id} onChange={e=>set(e.target.value)}>{capsules.map(c=><option key={c.id} value={c.id}>{c.title[lang]}</option>)}</select></label>
+ <div className="flex items-center gap-2"><Terminal size={16}/>{t.install}<div className="ml-auto"><CopyButton text={cli(id)}/></div></div>
+ <pre>{cli(id)+'\n\n<div style={{ height: 420 }}>\n  <'+entry.component+' />\n</div>'}</pre></>}
+ <h3>{t.ai}</h3><div className="links flex gap-5"><a target="_blank" rel="noreferrer" href="/llms.txt">{t.catalog} <ArrowUpRight size={15}/></a><a target="_blank" rel="noreferrer" href="/llms-full.txt">{t.manualFull} <ArrowUpRight size={15}/></a></div>
+ </Overlay>
+}
