@@ -1,0 +1,21 @@
+# OpticVault
+
+> Standalone React 19 simulations. Choose one registry item. Give its parent a width and height.
+
+## Integration
+
+- [Full manual](http://localhost:5173/llms-full.txt)
+- [Registry](http://localhost:5173/r/index.json)
+
+## Capsules
+
+- [OmniModalAstrolabe](http://localhost:5173/r/omni-modal-astrolabe.json): Three.js · Five channels orbit a fusion core. Node size encodes signal strength.
+- [IKParticleCyclist](http://localhost:5173/r/ik-particle-cyclist.json): Canvas 2D · A cycling pelican built from thousands of particles keeps both feet locked to opposing pedals.
+- [NavierStokesFluid](http://localhost:5173/r/navier-stokes-fluid.json): WebGL2 · Twin spiraling jets release three dyes. Direct their flow with the speed and direction of a gesture.
+- [LiquidGlassMetrics](http://localhost:5173/r/liquid-glass-metrics.json): SVG + Canvas · Track compute load across three channels of a live pulse chart.
+- [RaymarchedMetaballs](http://localhost:5173/r/raymarched-metaballs.json): WebGL2 · Draw out a liquid bridge and watch refracted studio lights bend across its surface.
+- [OrbitalTelemetryGlobe](http://localhost:5173/r/orbital-telemetry-globe.json): Three.js · Trace node load and intercontinental packets on a spherical point lattice.
+- [SpatialClipWipe](http://localhost:5173/r/spatial-clip-wipe.json): Canvas 2D · Drag a diagonal light curtain across a wave machine to turn CAD linework into luminous orbits.
+- [CrystalPrismInjector](http://localhost:5173/r/crystal-prism-injector.json): Three.js · Inject a signal into any of eight domains and inspect their interlinked event clouds.
+- [CurlNoiseOcean](http://localhost:5173/r/curl-noise-ocean.json): Canvas 2D · Thousands of threads reveal a continuous current. Reverse the pointer vortex and watch neighboring streamlines bend around it.
+- [FabrikVerletTentacle](http://localhost:5173/r/fabrik-verlet-tentacle.json): Canvas 2D · An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.

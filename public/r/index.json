@@ -1,0 +1,189 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "optic-vault",
+  "homepage": "http://localhost:5173",
+  "items": [
+    {
+      "name": "omni-modal-astrolabe",
+      "type": "registry:component",
+      "title": "Multimodal Astrolabe",
+      "description": "Five channels orbit a fusion core. Node size encodes signal strength.",
+      "dependencies": [
+        "three@^0.182.0"
+      ],
+      "devDependencies": [
+        "@types/three@^0.182.0"
+      ],
+      "files": [
+        {
+          "path": "components/optic-vault/OmniModalAstrolabe.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
+    },
+    {
+      "name": "ik-particle-cyclist",
+      "type": "registry:component",
+      "title": "Particle Cyclist · 2-Bone IK",
+      "description": "A cycling pelican built from thousands of particles keeps both feet locked to opposing pedals.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/IKParticleCyclist.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "physics"
+      ]
+    },
+    {
+      "name": "navier-stokes-fluid",
+      "type": "registry:component",
+      "title": "Fluid Wind Tunnel",
+      "description": "Twin spiraling jets release three dyes. Direct their flow with the speed and direction of a gesture.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/NavierStokesFluid.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
+    },
+    {
+      "name": "liquid-glass-metrics",
+      "type": "registry:component",
+      "title": "Liquid Glass Metrics",
+      "description": "Track compute load across three channels of a live pulse chart.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/LiquidGlassMetrics.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "raymarched-metaballs",
+      "type": "registry:component",
+      "title": "Liquid Crystal",
+      "description": "Draw out a liquid bridge and watch refracted studio lights bend across its surface.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/RaymarchedMetaballs.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "orbital-telemetry-globe",
+      "type": "registry:component",
+      "title": "Orbital Telemetry Globe",
+      "description": "Trace node load and intercontinental packets on a spherical point lattice.",
+      "dependencies": [
+        "three@^0.182.0"
+      ],
+      "devDependencies": [
+        "@types/three@^0.182.0"
+      ],
+      "files": [
+        {
+          "path": "components/optic-vault/OrbitalTelemetryGlobe.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
+    },
+    {
+      "name": "spatial-clip-wipe",
+      "type": "registry:component",
+      "title": "Spatial Clip Wipe",
+      "description": "Drag a diagonal light curtain across a wave machine to turn CAD linework into luminous orbits.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/SpatialClipWipe.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "transition"
+      ]
+    },
+    {
+      "name": "crystal-prism-injector",
+      "type": "registry:component",
+      "title": "Crystal Prism Injector",
+      "description": "Inject a signal into any of eight domains and inspect their interlinked event clouds.",
+      "dependencies": [
+        "three@^0.182.0"
+      ],
+      "devDependencies": [
+        "@types/three@^0.182.0"
+      ],
+      "files": [
+        {
+          "path": "components/optic-vault/CrystalPrismInjector.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
+    },
+    {
+      "name": "curl-noise-ocean",
+      "type": "registry:component",
+      "title": "Curl Noise Ocean",
+      "description": "Thousands of threads reveal a continuous current. Reverse the pointer vortex and watch neighboring streamlines bend around it.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/CurlNoiseOcean.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
+    },
+    {
+      "name": "fabrik-verlet-tentacle",
+      "type": "registry:component",
+      "title": "FABRIK Arm & Verlet Silk",
+      "description": "An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/FabrikVerletTentacle.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "physics"
+      ]
+    }
+  ]
+}

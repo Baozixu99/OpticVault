@@ -7,9 +7,12 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
-    "build": "npm run check && vite build",
+    "build": "npm run check && npm run build:registry && vite build",
     "preview": "vite preview",
-    "test": "node scripts/check-physics.mjs"
+    "test": "node scripts/check-physics.mjs",
+    "build:registry": "node scripts/build-registry.mjs",
+    "qa": "node scripts/qa.mjs",
+    "predev": "npm run build:registry"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
@@ -29,5 +32,8 @@
     "tailwindcss": "4.1.18",
     "typescript": "~5.9.3",
     "vite": "^7.3.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }

@@ -39,4 +39,3 @@ export interface Meta {
   action?: Local
 }
 export type Entry = Meta & { Component: ComponentType<BaseProps>; source: () => Promise<string> }
-

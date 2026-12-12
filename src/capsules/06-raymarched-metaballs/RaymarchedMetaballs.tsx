@@ -1,27 +1,27 @@
-"use client"
+'use client'
 import { useRef, useLayoutEffect } from 'react'
 
-export type RaymarchedMetaballsProps={
-  theme?:'light'|'dark'
-  runState?:'active'|'ambient'|'paused'
-  timeScale?:number
-  maxDpr?:number
-  lang?:'zh'|'en'
-  onTelemetry?:(stats:{fps:number;metric:string})=>void
-  excursion?:number
-  fusion?:number
-  ior?:number
-  dispersion?:number
-  tint?:string
+export type RaymarchedMetaballsProps = {
+  theme?: 'light' | 'dark'
+  runState?: 'active' | 'ambient' | 'paused'
+  timeScale?: number
+  maxDpr?: number
+  lang?: 'zh' | 'en'
+  onTelemetry?: (stats: { fps: number; metric: string }) => void
+  excursion?: number
+  fusion?: number
+  ior?: number
+  dispersion?: number
+  tint?: string
 }
 
-const vertex=`#version 300 es
+const vertex = `#version 300 es
 void main(){
   vec2 corners = vec2((gl_VertexID<<1)&2,gl_VertexID&2);
   gl_Position=vec4(2.*corners-1.,0.,1.);
 }`
 
-const fragment=`#version 300 es
+const fragment = `#version 300 es
 precision highp float;
 uniform vec4 spheres[8];
 uniform bool dark;
@@ -161,149 +161,215 @@ void main(){
   }
   frag=vec4(c,1.);
 }`
-function crystalProgram(gl:WebGL2RenderingContext) {
-  const program=gl.createProgram()!
-  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]] as const){
-    const shader=gl.createShader(type)!
-    gl.shaderSource(shader,source)
+function crystalProgram(gl: WebGL2RenderingContext) {
+  const program = gl.createProgram()!
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(type)!
+    gl.shaderSource(shader, source)
     gl.compileShader(shader)
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader) || 'Crystal shader compilation failed')
-    gl.attachShader(program,shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(shader) || 'Crystal shader compilation failed')
+    gl.attachShader(program, shader)
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'Crystal program link failed')
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program) || 'Crystal program link failed')
   gl.useProgram(program)
-  const uniform=(name:string)=>gl.getUniformLocation(program,name)
-  const loc={
-    spheres:uniform('spheres[0]'),dark:uniform('dark'),resolution:uniform('resolution'),
-    fusion:uniform('fusion'),ior:uniform('ior'),dispersion:uniform('dispersion'),tint:uniform('tint')
+  const uniform = (name: string) => gl.getUniformLocation(program, name)
+  const loc = {
+    spheres: uniform('spheres[0]'),
+    dark: uniform('dark'),
+    resolution: uniform('resolution'),
+    fusion: uniform('fusion'),
+    ior: uniform('ior'),
+    dispersion: uniform('dispersion'),
+    tint: uniform('tint'),
   }
   return {
-    draw(spheres:Float32Array,props:RaymarchedMetaballsProps){
-      const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
-      const color=parseInt((props.tint??'#3978ff').slice(1),16)
-      gl.viewport(0,0,w,h)
-      gl.uniform2f(loc.resolution,w,h)
-      gl.uniform4fv(loc.spheres,spheres)
-      gl.uniform1i(loc.dark,props.theme==='dark'?1:0)
-      gl.uniform1f(loc.fusion,Math.max(.001,props.fusion??.3))
-      gl.uniform1f(loc.ior,props.ior??1.38)
-      gl.uniform1f(loc.dispersion,props.dispersion??.019)
-      gl.uniform3f(loc.tint,(color>>16)/255,((color>>8)&255)/255,(color&255)/255)
-      gl.drawArrays(gl.TRIANGLES,0,3)
+    draw(spheres: Float32Array, props: RaymarchedMetaballsProps) {
+      const w = gl.drawingBufferWidth,
+        h = gl.drawingBufferHeight
+      const color = parseInt((props.tint ?? '#3978ff').slice(1), 16)
+      gl.viewport(0, 0, w, h)
+      gl.uniform2f(loc.resolution, w, h)
+      gl.uniform4fv(loc.spheres, spheres)
+      gl.uniform1i(loc.dark, props.theme === 'dark' ? 1 : 0)
+      gl.uniform1f(loc.fusion, Math.max(0.001, props.fusion ?? 0.3))
+      gl.uniform1f(loc.ior, props.ior ?? 1.38)
+      gl.uniform1f(loc.dispersion, props.dispersion ?? 0.019)
+      gl.uniform3f(loc.tint, (color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
     },
-    dispose(){gl.useProgram(null);gl.deleteProgram(program)}
+    dispose() {
+      gl.useProgram(null)
+      gl.deleteProgram(program)
+    },
   }
 }
 
-export default function RaymarchedMetaballs(props:RaymarchedMetaballsProps={}){
-  const root=useRef<HTMLDivElement>(null)
-  const current=useRef(props)
-  const wake=useRef<()=>void>(()=>{})
-  useLayoutEffect(()=>{current.current=props})
-  useLayoutEffect(()=>{
-    const host=root.current!
-    const canvas=document.createElement('canvas')
-    canvas.style.cssText='width:100%;height:100%;display:block;cursor:crosshair;touch-action:pan-y'
+export default function RaymarchedMetaballs(props: RaymarchedMetaballsProps = {}) {
+  const root = useRef<HTMLDivElement>(null)
+  const current = useRef(props)
+  const wake = useRef<() => void>(() => {})
+  useLayoutEffect(() => {
+    current.current = props
+  })
+  useLayoutEffect(() => {
+    const host = root.current!
+    const canvas = document.createElement('canvas')
+    canvas.style.cssText = 'width:100%;height:100%;display:block;cursor:crosshair;touch-action:pan-y'
     host.append(canvas)
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true})
-    if(!gl){
-      const message=document.createElement('span')
-      message.textContent='WebGL2'
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      preserveDrawingBuffer: true,
+    })
+    if (!gl) {
+      const message = document.createElement('span')
+      message.textContent = 'WebGL2'
       canvas.replaceWith(message)
-      return ()=>message.remove()
+      return () => message.remove()
     }
-    let program=crystalProgram(gl)
-    const balls=new Float32Array(32)
-    const {sin,cos}=Math
-    let x=.35,y=.1,targetX=0,targetY=0,tracking=false
-    let width=0,height=0,raf=0,last=0,deadline=0,sample=0,frames=0,t=0
-    function move(event:PointerEvent){
-      const rect=canvas.getBoundingClientRect()
-      const scale=Math.min(rect.width,rect.height)
-      targetX=(2*(event.clientX-rect.left)-rect.width)/scale
-      targetY=(rect.height-2*(event.clientY-rect.top))/scale
-      tracking=true
+    let program = crystalProgram(gl)
+    const balls = new Float32Array(32)
+    const { sin, cos } = Math
+    let x = 0.35,
+      y = 0.1,
+      targetX = 0,
+      targetY = 0,
+      tracking = false
+    let width = 0,
+      height = 0,
+      raf = 0,
+      last = 0,
+      deadline = 0,
+      sample = 0,
+      frames = 0,
+      t = 0
+    function move(event: PointerEvent) {
+      const rect = canvas.getBoundingClientRect()
+      const scale = Math.min(rect.width, rect.height)
+      targetX = (2 * (event.clientX - rect.left) - rect.width) / scale
+      targetY = (rect.height - 2 * (event.clientY - rect.top)) / scale
+      tracking = true
     }
-    const leave=()=>{tracking=false}
-    function frame(now:number){
-      raf=0
-      if(!width||!height||gl!.isContextLost())return
-      const options=current.current
-      const paused=options.runState==='paused',ambient=options.runState==='ambient'
-      if(!paused)raf=requestAnimationFrame(frame)
-      if(ambient&&now+.5<deadline)return
-      deadline=ambient?Math.max(now+16,deadline+1000/30):0
-      const dpr=Math.min(window.devicePixelRatio,options.maxDpr??(ambient?1.25:2))
-      const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr))
-      if(canvas.width!==w||canvas.height!==h){
-        canvas.width=w
-        canvas.height=h
+    const leave = () => {
+      tracking = false
+    }
+    function frame(now: number) {
+      raf = 0
+      if (!width || !height || gl!.isContextLost()) return
+      const options = current.current
+      const paused = options.runState === 'paused',
+        ambient = options.runState === 'ambient'
+      if (!paused) raf = requestAnimationFrame(frame)
+      if (ambient && now + 0.5 < deadline) return
+      deadline = ambient ? Math.max(now + 16, deadline + 1000 / 30) : 0
+      const dpr = Math.min(window.devicePixelRatio, options.maxDpr ?? (ambient ? 1.25 : 2))
+      const w = Math.max(1, Math.round(width * dpr)),
+        h = Math.max(1, Math.round(height * dpr))
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
       }
-      const dt=paused||!last?0:Math.min(.05,(now-last)*.001)*(options.timeScale??1)
-      last=now
-      t+=dt
-      const k=options.excursion??1
-      const ease=1-Math.exp(-dt*10)
-      x+=((tracking&&!ambient?targetX:.33+.22*k*sin(t*1.37))-x)*ease
-      y+=((tracking&&!ambient?targetY:.02+.26*k*cos(t*.95))-y)*ease
-      const spread=Math.min(1.08,Math.max(.72,(width/height-.46)/.94))
+      const dt = paused || !last ? 0 : Math.min(0.05, (now - last) * 0.001) * (options.timeScale ?? 1)
+      last = now
+      t += dt
+      const k = options.excursion ?? 1
+      const ease = 1 - Math.exp(-dt * 10)
+      x += ((tracking && !ambient ? targetX : 0.33 + 0.22 * k * sin(t * 1.37)) - x) * ease
+      y += ((tracking && !ambient ? targetY : 0.02 + 0.26 * k * cos(t * 0.95)) - y) * ease
+      const spread = Math.min(1.08, Math.max(0.72, (width / height - 0.46) / 0.94))
       balls.set([
-        -.23*spread,.025+.1*sin(t*1.3),.06*cos(t),.49,
-        x,y,.23,.385,
-        (-.56+.24*k*cos(1.1*t+1.8))*spread,.33+.19*k*sin(.96*t+.7),-.09,.26,
-        (.7+.18*k*sin(t*.93+.1))*spread,-.3+.23*k*cos(t*1.2+2.1),-.08,.245,
-        (-.51+.26*k*sin(1.42*t))*spread,-.34+.2*k*sin(t*1.26+3.9),-.025,.215,
-        (-.98+.15*sin(.91*t))*spread,-.16+.27*sin(1.27*t),.08,.079,
-        (.67+.32*cos(t*.84))*spread,.4+.23*sin(t*.85),.11,.115,
-        (.025+.15*sin(1.14*t))*spread,.7+.07*cos(1.41*t),-.05,.053
+        -0.23 * spread,
+        0.025 + 0.1 * sin(t * 1.3),
+        0.06 * cos(t),
+        0.49,
+        x,
+        y,
+        0.23,
+        0.385,
+        (-0.56 + 0.24 * k * cos(1.1 * t + 1.8)) * spread,
+        0.33 + 0.19 * k * sin(0.96 * t + 0.7),
+        -0.09,
+        0.26,
+        (0.7 + 0.18 * k * sin(t * 0.93 + 0.1)) * spread,
+        -0.3 + 0.23 * k * cos(t * 1.2 + 2.1),
+        -0.08,
+        0.245,
+        (-0.51 + 0.26 * k * sin(1.42 * t)) * spread,
+        -0.34 + 0.2 * k * sin(t * 1.26 + 3.9),
+        -0.025,
+        0.215,
+        (-0.98 + 0.15 * sin(0.91 * t)) * spread,
+        -0.16 + 0.27 * sin(1.27 * t),
+        0.08,
+        0.079,
+        (0.67 + 0.32 * cos(t * 0.84)) * spread,
+        0.4 + 0.23 * sin(t * 0.85),
+        0.11,
+        0.115,
+        (0.025 + 0.15 * sin(1.14 * t)) * spread,
+        0.7 + 0.07 * cos(1.41 * t),
+        -0.05,
+        0.053,
       ])
-      program.draw(balls,options)
-      if(!sample)sample=now
-      if(!paused){
+      program.draw(balls, options)
+      if (!sample) sample = now
+      if (!paused) {
         frames++
-        if(now-sample>=500){
-          options.onTelemetry?.({fps:Math.round(frames*1000/(now-sample)),metric:'8 SDF'})
-          frames=0
-          sample=now
+        if (now - sample >= 500) {
+          options.onTelemetry?.({ fps: Math.round((frames * 1000) / (now - sample)), metric: '8 SDF' })
+          frames = 0
+          sample = now
         }
       }
     }
-    wake.current=()=>{
+    wake.current = () => {
       cancelAnimationFrame(raf)
-      last=deadline=0
-      raf=requestAnimationFrame(frame)
+      last = deadline = 0
+      raf = requestAnimationFrame(frame)
     }
-    const resize=new ResizeObserver(([{contentRect:r}])=>{
-      width=r.width
-      height=r.height
+    const resize = new ResizeObserver(([{ contentRect: r }]) => {
+      width = r.width
+      height = r.height
       wake.current()
     })
     resize.observe(host)
-    const lost=(event:Event)=>{event.preventDefault();cancelAnimationFrame(raf)}
-    const restore=()=>{program=crystalProgram(gl);wake.current()}
-    canvas.addEventListener('webglcontextlost',lost)
-    canvas.addEventListener('webglcontextrestored',restore)
-    canvas.addEventListener('pointermove',move)
-    canvas.addEventListener('pointerdown',move)
-    canvas.addEventListener('pointerleave',leave)
-    return ()=>{
+    const lost = (event: Event) => {
+      event.preventDefault()
+      cancelAnimationFrame(raf)
+    }
+    const restore = () => {
+      program = crystalProgram(gl)
+      wake.current()
+    }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restore)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerdown', move)
+    canvas.addEventListener('pointerleave', leave)
+    return () => {
       cancelAnimationFrame(raf)
       resize.disconnect()
-      canvas.removeEventListener('webglcontextlost',lost)
-      canvas.removeEventListener('webglcontextrestored',restore)
-      canvas.removeEventListener('pointermove',move)
-      canvas.removeEventListener('pointerdown',move)
-      canvas.removeEventListener('pointerleave',leave)
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restore)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerdown', move)
+      canvas.removeEventListener('pointerleave', leave)
       program.dispose()
       gl.getExtension('WEBGL_lose_context')?.loseContext()
       canvas.remove()
     }
-  },[])
-  useLayoutEffect(()=>wake.current(),[props.runState,props.maxDpr,props.theme])
-  useLayoutEffect(()=>{
-    if(props.runState==='paused')wake.current()
-  },[props.runState,props.tint,props.fusion,props.dispersion,props.ior,props.excursion])
-  return <div ref={root} style={{width:'100%',height:'100%'}}/>
+  }, [])
+  useLayoutEffect(() => wake.current(), [props.runState, props.maxDpr, props.theme])
+  useLayoutEffect(() => {
+    if (props.runState === 'paused') wake.current()
+  }, [props.runState, props.tint, props.fusion, props.dispersion, props.ior, props.excursion])
+  return <div ref={root} style={{ width: '100%', height: '100%' }} />
 }

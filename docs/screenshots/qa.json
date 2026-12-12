@@ -1,0 +1,22 @@
+{
+  "browser": "159.0.8154.6",
+  "scroll": {
+    "fps": 139.6,
+    "frames": 559,
+    "p95ms": 7.1,
+    "maxMs": 41.6,
+    "within60HzBudget": 99.64
+  },
+  "capsules": [
+    "omni-modal-astrolabe",
+    "ik-particle-cyclist",
+    "navier-stokes-fluid",
+    "liquid-glass-metrics",
+    "raymarched-metaballs",
+    "orbital-telemetry-globe",
+    "spatial-clip-wipe",
+    "crystal-prism-injector",
+    "curl-noise-ocean",
+    "fabrik-verlet-tentacle"
+  ]
+}

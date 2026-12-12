@@ -54,10 +54,7 @@ for (let i = 0; i < samples; i++) {
     measure('crank radius', abs(hypot(pin[0] - crank[0], pin[1] - crank[1]) - 28))
     measure(
       'pedal lock',
-      hypot(
-        ankle[0] + 7 - (crank[0] + 28 * cos(phase)),
-        ankle[1] + 7 - (crank[1] + 28 * sin(phase)),
-      ),
+      hypot(ankle[0] + 7 - (crank[0] + 28 * cos(phase)), ankle[1] + 7 - (crank[1] + 28 * sin(phase))),
     )
     measure('femur', abs(hypot(knee[0] - hip[0], knee[1] - hip[1]) - 61))
     measure('shin', abs(hypot(knee[0] - ankle[0], knee[1] - ankle[1]) - 59))
@@ -120,10 +117,7 @@ function checkChain(height, links) {
     integrate(silk, tip, 0.73, 0.72, time, 3, height)
     measure('silk attachment', distance(silk.nodes[0], tip))
     for (const p of silk.nodes) {
-      assert.ok(
-        Number.isFinite(p.x + p.y + p.px + p.py),
-        'Nonfinite Verlet state at frame ' + frame,
-      )
+      assert.ok(Number.isFinite(p.x + p.y + p.px + p.py), 'Nonfinite Verlet state at frame ' + frame)
     }
     steps++
   }
@@ -141,11 +135,27 @@ const anchor = { x: 400, y: 150 }
 const strand = seedSilk(0, anchor, 7.4)
 for (let i = 0; i < 600; i++) integrate(strand, anchor, 0.73, 0.72, i * tick, 3, 940)
 let total = 0
-for (let i = 1; i < strand.nodes.length; i++)
-  total += distance(strand.nodes[i - 1], strand.nodes[i])
+for (let i = 1; i < strand.nodes.length; i++) total += distance(strand.nodes[i - 1], strand.nodes[i])
 const rest = strand.length * (strand.nodes.length - 1)
 measure('settled strain', abs(total / rest - 1), 0.05)
 
+// Check cancellation of mixed derivatives inside bicubic cells. Offset
+// samples from knots to avoid differencing across discontinuous second derivatives.
+const { makeField } = loadSolvers('09-curl-noise-ocean/CurlNoiseOcean.tsx', ['makeField'])
+const field = makeField(2)
+Object.assign(field.pointer, { x: 1, y: 0.5, strength: 1 })
+const h = 1e-6
+for (const polarity of ['clockwise', 'reverse', 'dipole']) {
+  field.step(0.65, { polarity })
+  for (let i = 0; i < 64; i++)
+    for (let j = 0; j < 32; j++) {
+      const x = (i + 0.37) / 32,
+        y = (j + 0.61) / 32
+      const dx = field.sample(x + h, y).x - field.sample(x - h, y).x
+      const dy = field.sample(x, y + h).y - field.sample(x, y - h).y
+      measure('curl divergence', abs((dx + dy) / (2 * h)), 1e-6)
+    }
+}
 console.log('Peak absolute errors (stage units unless specified)')
 console.table(errors)
 console.log(

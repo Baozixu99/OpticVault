@@ -1,24 +1,75 @@
 import { useState, useRef, useLayoutEffect } from 'react'
 import { usePool, type Mode } from './ViewportScheduler'
-export function useCapsuleLifecycle(gpu:boolean) {
-  const pool=usePool()
-  const surface=useRef<HTMLDivElement>(null)
-  const frame=useRef<HTMLElement>(null)
-  const [state,setState]=useState<Mode>('hibernated')
-  const [cap,setCap]=useState(1.25)
-  const [snapshot,setSnapshot]=useState('')
-  useLayoutEffect(()=>pool.observe(frame.current!,gpu,next=>{
-    if(next==='hibernated') {
-      const canvas=surface.current?.querySelector('canvas')
-      if(canvas && canvas.width && canvas.height) {
-        try { setSnapshot(canvas.toDataURL('image/webp',0.85)) }
-        catch { setSnapshot('') } // A foreign texture must not block teardown.
+// Capture the frame before WebGL teardown. Keep the synchronous encoder small
+// and replace the preview with the full-size WebP once it finishes encoding.
+function capture(canvas: HTMLCanvasElement, publish: (url: string) => void) {
+  const ratio = 176 / Math.max(canvas.width, canvas.height)
+  if (ratio >= 1 || !canvas.toBlob) {
+    publish(canvas.toDataURL('image/webp', 0.85))
+    return
+  }
+  const preview = document.createElement('canvas')
+  preview.width = Math.max(1, Math.round(canvas.width * ratio))
+  preview.height = Math.max(1, Math.round(canvas.height * ratio))
+  preview.getContext('2d')?.drawImage(canvas, 0, 0, preview.width, preview.height)
+  publish(preview.toDataURL('image/webp', 0.85))
+  canvas.toBlob(
+    (blob) => {
+      if (!blob) return
+      const reader = new FileReader()
+      reader.onload = () => {
+        if (typeof reader.result === 'string') publish(reader.result)
       }
-    }
-    if(next!=='paused') setCap(next==='active'?2:1.25)
-    setState(next)
-  }),[pool,gpu])
-  const focus=(value:boolean)=>{if(frame.current) pool.focus(frame.current,value)}
-  const maxDpr=Math.min(window.devicePixelRatio||1,cap)
-  return {frame,surface,snapshot,state,maxDpr,focus}
+      reader.readAsDataURL(blob)
+    },
+    'image/webp',
+    0.85,
+  )
+}
+export function useCapsuleLifecycle(gpu: boolean) {
+  const pool = usePool()
+  const surface = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLElement>(null)
+  const [state, setState] = useState<Mode>('hibernated')
+  // Retain the last 2D bitmap and simulation buffers while asleep. Re-encoding
+  // CPU canvases at the scroll boundary would unnecessarily block the main thread.
+  const [visited, setVisited] = useState(false)
+  const [cap, setCap] = useState(1.25)
+  const generation = useRef(0)
+  const [snapshot, setSnapshot] = useState('')
+  useLayoutEffect(
+    () =>
+      pool.observe(frame.current!, gpu, (next) => {
+        if (next !== 'hibernated') setVisited(true)
+        if (gpu && next === 'hibernated') {
+          const canvas = surface.current?.querySelector('canvas')
+          if (canvas && canvas.width && canvas.height) {
+            try {
+              const token = ++generation.current
+              capture(canvas, (url) => {
+                if (token === generation.current && frame.current) setSnapshot(url)
+              })
+            } catch {
+              setSnapshot('')
+            } // A foreign texture must not block teardown.
+          }
+        }
+        if (next === 'active' || next === 'ambient') setCap(next === 'active' ? 2 : 1.25)
+        setState(next)
+      }),
+    [pool, gpu],
+  )
+  const focus = (value: boolean) => {
+    if (frame.current) pool.focus(frame.current, value)
+  }
+  const maxDpr = Math.min(window.devicePixelRatio || 1, cap)
+  return {
+    frame,
+    surface,
+    snapshot,
+    state,
+    maxDpr,
+    focus,
+    mounted: state !== 'hibernated' || (!gpu && visited),
+  }
 }
