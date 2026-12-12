@@ -31,3 +31,6 @@
 - [KineticPointcloudMorph](https://baozixu99.github.io/OpticVault/r/kinetic-pointcloud-morph.json): Canvas 2D · Watch 5,600 particles spiral out of one word and spring into the next.
 - [ThinFilmIridescence](https://baozixu99.github.io/OpticVault/r/thin-film-iridescence.json): WebGL2 · Tilt the coated sample to sweep iridescence across microprisms and concentric brush marks.
 - [FftAcousticTerrain](https://baozixu99.github.io/OpticVault/r/fft-acoustic-terrain.json): Three.js · Forty-eight ribbons trace low pulses and upper harmonics as moving ridges across a logarithmic frequency axis.
+- [EmbodiedVlaAffordance](https://baozixu99.github.io/OpticVault/r/embodied-vla-affordance.json): Canvas 2D · Move a hazard or a grasp target to inspect closed-loop motion selection.
+- [UavLidarEsdfPlanner](https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json): Three.js · Fly among pillars and gates. Drop an obstacle to see laser returns, occupied voxels and a revised flight corridor.
+- [ProceduralHexapodGait](https://baozixu99.github.io/OpticVault/r/procedural-hexapod-gait.json): Canvas 2D · Guide a six-legged walker over rolling terrain and inspect its planted tripod contacts.

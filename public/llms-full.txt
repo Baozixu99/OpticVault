@@ -1153,3 +1153,198 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/fft-acoustic-terr
   />
 </div>
 ~~~
+
+## 21. EmbodiedVlaAffordance · Canvas 2D
+
+Move a hazard or a grasp target to inspect closed-loop motion selection.
+
+Gaussian attraction and repulsion produce level sets. Stratified stochastic rollouts are clipped at the first segment root of h = distance² − envelope radius². Length, clearance and steering costs rank feasible branches. A receding horizon drives a planar arm. The policy is procedural and needs no inference service.
+
+Drag a red obstacle or the green target to change the plan.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/embodied-vla-affordance.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| speed | number [20, 145] | 65 | Tool speed |
+| spread | number [0.5, 1.6] | 1 | Rollout spread |
+| dragMode | 'auto' \| 'hazard' \| 'goal' | auto | Drag control |
+| contours | boolean | true | Affordance contours |
+| drift | number [0, 1.6] | 1 | Obstacle travel |
+| data | {branches: number; guard: number; obstacles: {x: number; y: number; radius: number}[]}[] | sample | Input records |
+| action | number | 0 | Resample trajectories (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <EmbodiedVlaAffordance theme="dark" speed={105} spread={1.35} drift={1.45} />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "branches": 12,
+    "guard": 16,
+    "obstacles": [
+      {
+        "x": 340,
+        "y": 12,
+        "radius": 31
+      },
+      {
+        "x": 416,
+        "y": -108,
+        "radius": 19
+      },
+      {
+        "x": 265,
+        "y": 125,
+        "radius": 21
+      }
+    ]
+  }
+]
+~~~
+
+## 22. UavLidarEsdfPlanner · Three.js
+
+Fly among pillars and gates. Drop an obstacle to see laser returns, occupied voxels and a revised flight corridor.
+
+Multi-elevation returns populate a six-level octree. On detection, an updated Euclidean signed distance field guides 3D A*. Cubic B-splines are checked for clearance and traversed by arc length. Acceleration and gravity determine body tilt. Optional span sets the gate width.
+
+Drag to orbit. Ctrl / ⌘ + wheel enters the onboard view. Click the ground to raise a pillar ahead.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| zoom | number [1, 3] | 1 | Camera level |
+| speed | number [0.55, 3] | 1.65 | Cruise speed (m/s) |
+| azimuths | number [40, 160] | 96 | Azimuth samples |
+| margin | number [0.06, 0.45] | 0.15 | Safety margin (m) |
+| voxels | boolean | true | Octree voxels |
+| corridor | boolean | true | Flight corridor |
+| data | {x:number, z:number, radius:number, height:number, span?:number}[] | sample | Input records |
+| action | number | 0 | Drop Dynamic Obstacle (increment to trigger) |
+| onZoomChange | (level: number) => void | — | Zoom callback |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <UavLidarEsdfPlanner
+    theme="dark"
+    zoom={2}
+    speed={2.65}
+    azimuths={120}
+    margin={0.28}
+    voxels={false}
+  />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "x": -5.4,
+    "z": -3.3,
+    "radius": 0.64,
+    "height": 3.35
+  },
+  {
+    "x": -4.7,
+    "z": 3.7,
+    "radius": 0.72,
+    "height": 1.95
+  },
+  {
+    "x": -1.6,
+    "z": 0.38,
+    "radius": 0.82,
+    "height": 2.83
+  },
+  {
+    "x": 0.34,
+    "z": -4.1,
+    "radius": 0.37,
+    "height": 3.2,
+    "span": 3.65
+  },
+  {
+    "x": 2.36,
+    "z": -0.75,
+    "radius": 0.73,
+    "height": 3.94
+  },
+  {
+    "x": 5.83,
+    "z": -3.22,
+    "radius": 0.61,
+    "height": 2.22
+  },
+  {
+    "x": 4.66,
+    "z": 3.19,
+    "radius": 0.78,
+    "height": 2.55
+  },
+  {
+    "x": 0.05,
+    "z": 4.3,
+    "radius": 0.47,
+    "height": 1.28
+  }
+]
+~~~
+
+## 23. ProceduralHexapodGait · Canvas 2D
+
+Guide a six-legged walker over rolling terrain and inspect its planted tripod contacts.
+
+2D simplex noise sets world elevations. Two tripods run half a period apart. Stance anchors remain fixed and parabolic swings seek predicted footholds. Least-squares contact slopes stabilize body tilt. Coxa yaw and the cosine rule solve each femur and tibia. Torque indicators estimate leverage under unit vertical load.
+
+Steer with the pointer. Enable gait labels and slow to 0.2× to inspect footfalls.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/procedural-hexapod-gait.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| cadence | number [0.35, 2.1] | 1.15 | Stride rate (Hz) |
+| lift | number [7, 34] | 23 | Foot lift |
+| duty | number [0.5, 0.78] | 0.62 | Stance duty |
+| stride | number [18, 56] | 44 | Stride |
+| terrain | number [0, 28] | 19 | Terrain relief |
+| diagnostics | boolean | false | Phase and joint torque |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <ProceduralHexapodGait theme="dark" duty={0.5} cadence={0.7} diagnostics={true} terrain={13} />
+</div>
+~~~
