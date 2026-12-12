@@ -11,14 +11,18 @@
     "check": "tsc --noEmit",
     "build": "npm run check && npm run build:registry && vite build",
     "preview": "vite preview",
-    "test": "node scripts/check-physics.mjs && node scripts/check-whip.mjs",
+    "test": "node scripts/check-physics.mjs && node scripts/check-whip.mjs && node scripts/check-motion.mjs && node scripts/check-embodied.mjs",
     "build:registry": "node scripts/build-registry.mjs",
     "qa": "node scripts/qa.mjs",
     "predev": "npm run build:registry",
     "qa:recovery": "node scripts/check-recovery.mjs",
     "check:dist": "node scripts/check-distribution.mjs",
     "qa:fallbacks": "node scripts/check-fallbacks.mjs",
-    "build:previews": "node scripts/build-previews.mjs"
+    "build:previews": "node scripts/build-previews.mjs",
+    "qa:guard": "node scripts/check-guard.mjs",
+    "qa:scroll": "node scripts/check-scroll.mjs",
+    "qa:spatial": "node scripts/check-spatial.mjs",
+    "qa:optics": "node scripts/check-optics.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

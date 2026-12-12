@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, memo } from 'react'
 import type { Meta, Entry } from './types'
 
 // Only metadata is eager. Executable code and the exact TSX text have separate
@@ -10,6 +10,6 @@ export const capsules: Entry[] = Object.entries(metadata)
   .map(([path, meta]) => {
     const file = path.replace('meta.ts', meta.component + '.tsx')
     if (!components[file] || !sources[file]) throw new Error('Missing ' + file)
-    return { ...meta, Component: lazy(components[file]), source: sources[file] }
+    return { ...meta, Component: memo(lazy(components[file])), source: sources[file] }
   })
   .sort((a, b) => a.order - b.order)

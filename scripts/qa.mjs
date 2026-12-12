@@ -24,7 +24,7 @@ await run(async (page) => {
       .click()
     await el('.stage canvas').waitFor()
     await page.waitForFunction(() => document.querySelectorAll('.wall [data-gpu=true] canvas').length === 0)
-    assert.equal(await el('.card[data-state=hibernated]').count(), 10)
+    assert.equal(await el('.card[data-state=hibernated]').count(), 23)
   }
   const copy = async (button) => {
     await button.click()
@@ -47,6 +47,9 @@ await run(async (page) => {
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   await first.locator('img.snapshot').waitFor()
   await idle(260)
+  await page.waitForFunction(() =>
+    document.querySelector('.card img.snapshot')?.src.startsWith('data:image/webp;base64,'),
+  )
   assert.match(await first.locator('img').getAttribute('src'), /^data:image\/webp;base64,/)
   await page.waitForFunction(() => document.querySelector('.card img.snapshot')?.naturalWidth > 300)
   assert.ok(
@@ -78,7 +81,7 @@ await run(async (page) => {
   )
   for (const i of [1, 2, 3, 4, 5]) {
     await el('nav button').nth(i).click()
-    assert.equal(await el('.card').count(), [0, 3, 2, 2, 2, 1][i])
+    assert.equal(await el('.card').count(), [0, 7, 6, 4, 4, 2][i])
   }
   await el('nav button').first().click()
   await el('.search input').fill('fabrik')
@@ -86,7 +89,7 @@ await run(async (page) => {
   await el('.search input').fill('non-existent')
   await el('.empty button').click()
   await el('.actions>button').first().click()
-  assert.equal(await el('.guide select option').count(), 10)
+  assert.equal(await el('.guide select option').count(), 23)
   await close()
   await language.click()
   await page.mouse.move(5, 5)
@@ -121,11 +124,18 @@ await run(async (page) => {
     }
   })
   console.log('Scroll (2 round trips, 4 s)', perf)
-  await page.setViewportSize({ width: 1440, height: 1900 })
-  await page.waitForFunction(() => document.querySelectorAll('.card canvas').length === 10)
+  await page.setViewportSize({ width: 1440, height: 1830 })
+  await page.waitForFunction(
+    () => document.querySelectorAll('.card:not([data-state=hibernated]) canvas').length === 10,
+  )
   await matrix(page)
   const height = await el('footer').evaluate((e) => Math.ceil(e.getBoundingClientRect().bottom))
   await page.setViewportSize({ width: 1440, height })
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('.card[data-gpu=true][data-ready=true]').length === 6 &&
+      document.querySelectorAll('.card[data-gpu=false] canvas').length === 11,
+  )
   await idle(2100)
   await shot('01-light')
   const theme = el('.actions .segment button')
@@ -134,7 +144,7 @@ await run(async (page) => {
   await shot('02-dark')
   await theme.first().click()
   await page.setViewportSize({ width: 1440, height: 950 })
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 23; i++) {
     const item = index.items[i - 1]
     console.log(i, item.name)
     const registry = JSON.parse(await readFile('public/r/' + item.name + '.json', 'utf8'))
@@ -143,7 +153,7 @@ await run(async (page) => {
     await idle(380)
     const box = await stage.boundingBox()
     assert(box.width > 550 && box.height > (i === 4 ? 150 : 300))
-    if (registry.dependencies.length || item.name === 'raymarched-metaballs' || i === 3) {
+    if (registry.dependencies.length || [3, 5, 13, 14, 15, 19].includes(i)) {
       assert.ok(
         await stage.evaluate((c) => {
           const gl = c.getContext('webgl2')
@@ -161,16 +171,26 @@ await run(async (page) => {
           .evaluate((e) => e.getBoundingClientRect().width > e.offsetWidth),
       )
     }
-    await move(box, 0.2, 0.52)
-    if ([1, 6, 7, 8].includes(i)) await page.mouse.down()
-    await move(box, 0.51, 0.35, 9)
+    await move(box, i === 17 ? 0.45 : i === 21 ? 0.53 : 0.2, 0.52)
+    if ([1, 6, 7, 8, 15, 16, 17, 20, 21, 22].includes(i)) await page.mouse.down()
+    await move(box, 0.51, i === 17 ? 0.19 : 0.35, 9)
+    if (i === 17) {
+      await idle(100)
+      assert.equal(await stage.evaluate((c) => c.style.cursor), 'grabbing')
+      await shot('07-cloth')
+    }
+    if (i === 21) {
+      await idle(180)
+      assert.equal(await stage.getAttribute('data-drag'), 'obstacle')
+      assert.equal(await stage.getAttribute('data-rollouts'), '12')
+    }
     await move(box, 0.76, 0.62, 10)
     if (i === 7) {
       await idle(560)
       const position = parseInt(await el('.lab-base .probe>span').textContent())
       assert.ok(position > 63 && position < 90, 'dragged CAD boundary')
     }
-    if ([1, 6, 7, 8].includes(i)) await page.mouse.up()
+    if ([1, 6, 7, 8, 15, 16, 17, 20, 21, 22].includes(i)) await page.mouse.up()
     await idle(180)
     assert.ok(before !== (await picture()), 'motion ' + i)
     if ([1, 8].includes(i)) {
@@ -187,7 +207,9 @@ await run(async (page) => {
     assert.equal(await el('.presets button').count(), 3)
     for (const j of [1, 2, 0]) await el('.presets button').nth(j).click()
     const slider = el('aside input[type=range]').first()
-    await slider.press('ArrowRight')
+    await slider.press(
+      (await slider.inputValue()) === (await slider.getAttribute('max')) ? 'ArrowLeft' : 'ArrowRight',
+    )
     assert.ok((await el('.content').innerText()).includes(await slider.getAttribute('name')))
     await reset.click()
     if (i === 2) {
@@ -214,7 +236,45 @@ await run(async (page) => {
     await el('.stage-tools .segment').first().locator('button').last().click()
     assert.equal(await el('.stage').getAttribute('data-theme'), 'dark')
     assert.equal(await el('html').getAttribute('data-theme'), 'light')
-    if ([1, 4, 6, 8].includes(i)) {
+    if (i === 23) {
+      await el('[name=diagnostics]').check()
+      await el('.rates button').first().click()
+      await move(box, 0.9, 0.75)
+      await idle(200)
+      const measurements = await stage.evaluate(async (canvas) => {
+        let previous,
+          locked = 0,
+          delta = 0
+        const patterns = new Set()
+        const begin = performance.now(),
+          initial = +canvas.dataset.heading
+        do {
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+          const support = canvas.dataset.support,
+            feet = JSON.parse(canvas.dataset.feet)
+          patterns.add(support)
+          if (previous)
+            feet.forEach((foot, j) => {
+              if (previous.support[j] === '1' && support[j] === '1') {
+                locked++
+                const prior = previous.feet[j]
+                delta = Math.max(delta, Math.hypot(foot.x - prior.x, foot.y - prior.y, foot.z - prior.z))
+              }
+            })
+          previous = { support, feet }
+        } while (performance.now() - begin < 4850)
+        return { patterns: [...patterns], locked, delta, turn: Math.abs(+canvas.dataset.heading - initial) }
+      })
+      console.log('0.2x world stance', measurements)
+      assert(
+        measurements.locked > 20 &&
+          measurements.delta === 0 &&
+          measurements.turn > 0.05 &&
+          ['101010', '010101'].every((k) => measurements.patterns.includes(k)),
+      )
+      await shot('09-gait')
+    }
+    if ([1, 4, 6, 8, 11, 18, 21, 22].includes(i)) {
       const field = el('textarea')
       const data = JSON.parse(await field.inputValue())
       for (const invalid of ['{', '[]']) {
@@ -222,7 +282,14 @@ await run(async (page) => {
         await el('.apply').click()
         assert.ok(await el('aside .error').innerText())
       }
-      if (i === 6) data[0].city = 'Madrid'
+      if (i === 11) data[0].name = '光路测试'
+      else if (i === 18) data[0] = 'OPTICS'
+      else if (i === 21) {
+        data[0].branches = 16
+        data[0].guard = 21
+        data[0].obstacles[0].y = 2
+      } else if (i === 22) data[0].height += 0.1
+      else if (i === 6) data[0].city = 'Madrid'
       else data[0].label = i === 4 ? 'DSP' : 'Pulse'
       if (i === 4) data[0].value = 32
       await field.fill(JSON.stringify(data, null, 2))
@@ -238,9 +305,19 @@ await run(async (page) => {
         await el('.stage [aria-label="发射光束"]').click()
         await el('.rates button').nth(1).click()
       }
-      await el('.fire').click()
+      if (i === 21)
+        await page.waitForFunction(() => document.querySelector('.stage canvas').dataset.rollouts === '16')
+      if (await el('.fire').count()) await el('.fire').click()
       await idle(i === 8 ? 1720 : 450)
       if (i === 8) await shot('03-signal')
+      if (i === 22) await shot('08-lidar')
+    }
+    if (i > 10) {
+      await move(box, 0.37, 0.61, 4)
+      await move(box, 0.68, 0.43, 5)
+      await idle(520)
+      assert((await picture()).length > 4000, 'dark stage rendered ' + i)
+      assert((await el('.lab-base .probe > span').innerText()).trim().length > 0, 'missing telemetry ' + i)
     }
     const tabs = el('.tabs button:not(.copy)')
     await tabs.nth(1).click()
@@ -255,7 +332,7 @@ await run(async (page) => {
     await close()
     checks.push(item.name)
   }
-  for (const width of [1280, 1024, 768, 390, 360]) {
+  for (const width of [1280, 1024, 768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 810 })
     await page.evaluate(() => scrollTo(0, 0))
     await idle(240)

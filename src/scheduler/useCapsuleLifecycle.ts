@@ -3,17 +3,21 @@ import type { Theme } from '../capsules/types'
 import { usePool, type Mode } from './ViewportScheduler'
 // Capture the frame before WebGL teardown. Keep the synchronous encoder small
 // and replace the preview with the full-size WebP once it finishes encoding.
-function capture(canvas: HTMLCanvasElement, publish: (url: string) => void) {
+function capture(canvas: HTMLCanvasElement, hasPoster: boolean, publish: (url: string) => void) {
   const ratio = 176 / Math.max(canvas.width, canvas.height)
-  if (ratio >= 1 || !canvas.toBlob) {
+  if ((!hasPoster && ratio >= 1) || !canvas.toBlob) {
     publish(canvas.toDataURL('image/webp', 0.85))
     return
   }
-  const preview = document.createElement('canvas')
-  preview.width = Math.max(1, Math.round(canvas.width * ratio))
-  preview.height = Math.max(1, Math.round(canvas.height * ratio))
-  preview.getContext('2d')?.drawImage(canvas, 0, 0, preview.width, preview.height)
-  publish(preview.toDataURL('image/webp', 0.85))
+  // During fast scrolling an existing WebP covers the async full-frame encode.
+  // Avoid a synchronous GPU readback and a second encode in the scroll handler.
+  if (!hasPoster) {
+    const preview = document.createElement('canvas')
+    preview.width = Math.max(1, Math.round(canvas.width * ratio))
+    preview.height = Math.max(1, Math.round(canvas.height * ratio))
+    preview.getContext('2d')?.drawImage(canvas, 0, 0, preview.width, preview.height)
+    publish(preview.toDataURL('image/webp', 0.85))
+  }
   canvas.toBlob(
     (blob) => {
       if (!blob) return
@@ -47,6 +51,11 @@ export function useCapsuleLifecycle(gpu: boolean, theme: Theme) {
     }
   }, [theme])
   const [ready, setReady] = useState(false)
+  // Losing and regaining a lease can be batched into one React commit.
+  // Only clear readiness when the GPU canvas has actually been unmounted.
+  useLayoutEffect(() => {
+    if (gpu && state === 'hibernated') setReady(false)
+  }, [gpu, state])
   const onReady = useCallback(() => {
     // A late high-resolution encode cannot replace a frame that already resumed.
     generation.current++
@@ -62,12 +71,11 @@ export function useCapsuleLifecycle(gpu: boolean, theme: Theme) {
       pool.observe(frame.current!, gpu, (next) => {
         if (next !== 'hibernated') setVisited(true)
         if (gpu && next === 'hibernated') {
-          setReady(false)
           const canvas = surface.current?.querySelector('canvas')
           if (canvas && canvas.width && canvas.height) {
             try {
               const token = ++generation.current
-              capture(canvas, (url) => {
+              capture(canvas, pool.flinging && !!frame.current?.hasAttribute('data-preview'), (url) => {
                 if (token === generation.current && frame.current) setSnapshot(url)
               })
             } catch {

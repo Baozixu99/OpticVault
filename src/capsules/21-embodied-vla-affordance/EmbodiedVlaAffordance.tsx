@@ -587,10 +587,11 @@ export default function EmbodiedVlaAffordance(props: EmbodiedVlaAffordanceProps 
   useLayoutEffect(() => wake.current(), [props.runState, props.theme, props.maxDpr])
   useLayoutEffect(() => {
     if (current.current.runState === 'paused') wake.current()
-  }, [props.data, props.contours, props.spread, props.drift, props.action])
+  }, [props.data, props.lang, props.contours, props.spread, props.drift, props.action])
   return (
     <canvas
       ref={ref}
+      lang={props.lang === 'en' ? 'en' : 'zh-CN'}
       style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none', cursor: 'grab' }}
     />
   )

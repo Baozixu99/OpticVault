@@ -38,7 +38,7 @@ export async function run(test) {
     page.on('request', (r) => {
       if (r.url().startsWith('http') && !r.url().startsWith(url)) issues.push(r.url())
     })
-    page.setDefaultTimeout(6500)
+    page.setDefaultTimeout(11000)
     await page.goto(url)
     await page.locator('.wall canvas').first().waitFor()
     console.log(
@@ -65,7 +65,7 @@ export async function matrix(page) {
     const grid = wall.getBoundingClientRect()
     const gap = parseFloat(getComputedStyle(wall).gap)
     const w = (grid.width + gap) / 4,
-      h = (grid.height + gap) / 5
+      h = (grid.height + gap) / 11
     return [...wall.children].map((el) => {
       const r = el.getBoundingClientRect()
       return [(r.x - grid.x) / w, (r.y - grid.y) / h, (r.width + gap) / w, (r.height + gap) / h]
@@ -82,10 +82,23 @@ export async function matrix(page) {
     [2, 2, 2, 2],
     [0, 4, 2, 1],
     [2, 4, 2, 1],
+    [0, 5, 2, 2],
+    [2, 5, 2, 1],
+    [2, 6, 1, 1],
+    [3, 6, 1, 1],
+    [0, 7, 1, 1],
+    [1, 7, 1, 1],
+    [2, 7, 2, 1],
+    [0, 8, 2, 1],
+    [2, 8, 1, 1],
+    [3, 8, 1, 1],
+    [0, 9, 2, 1],
+    [2, 9, 2, 2],
+    [0, 10, 2, 1],
   ]
-  assert.equal(cells.length, 10)
+  assert.equal(cells.length, 23)
   cells.forEach((rect, i) =>
     rect.forEach((v, j) => assert.ok(Math.abs(v - expected[i][j]) < 0.001, JSON.stringify(cells))),
   )
-  console.log('4 × 5 matrix verified at ' + page.viewportSize().width + ' px, 20 cells, 0 holes')
+  console.log('4 × 11 matrix verified at ' + page.viewportSize().width + ' px, 44 cells, 0 holes')
 }

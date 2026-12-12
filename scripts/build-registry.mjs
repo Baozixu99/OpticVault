@@ -63,6 +63,7 @@ for (const dir of dirs) {
   entries.push({ m, item, content })
 }
 entries.sort((a, b) => a.m.order - b.m.order)
+entries.forEach(({ m }, i) => assert.equal(m.order, i + 1, 'Missing display position before ' + m.id))
 await mkdir(registry, { recursive: true })
 const json = (name, value) => writeFile(join(registry, name + '.json'), JSON.stringify(value, null, 2) + '\n')
 const compact = [
@@ -85,6 +86,7 @@ const full = [
   '[GitHub repository](' + repository + ')',
   'Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.',
   'Installation uses a configured shadcn project. Import the default export from the installed file, adjusting its path to your component alias. Use WebGL2 for Three.js and shader capsules. The wind tunnel probes framebuffer support at runtime and can fall back to packed textures or a CPU solve.',
+  'All engines are procedural. The gallery uses React.lazy and at most six concurrent WebGL contexts. Standalone components require a scheduler if you mount many at once. Keep microphone input opt-in. The acoustic terrain starts with a synthesizer. VLA rollouts, simulated LiDAR and legged locomotion are interactive visual models.',
   'Use light for alpha-composited jewel tones and ink absorption, dark for emissive edges. Set runState to active for pointer input, ambient for a 30 Hz budget with maxDpr 1.25, paused for hidden tabs. Before unmounting an offscreen viewport, capture the canvas if needed. Recreate it on return. Telemetry is sampled at half-second intervals. Keep data arrays stable and immutable. Increment action to emit a discrete event.',
 ]
 for (const { item, content, m } of entries) {

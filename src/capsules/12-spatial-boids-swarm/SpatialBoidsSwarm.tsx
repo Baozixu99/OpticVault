@@ -85,7 +85,7 @@ function swarm() {
       next[i] = head[key]
       head[key] = i
     }
-    const R = 0.041,
+    const R = 0.068,
       R2 = R * R
     for (let i = 0; i < count; i++) {
       const a = x[i],
@@ -126,21 +126,49 @@ function swarm() {
           }
         }
       }
-      const A = (7 * alignment) / (n + 0.2),
-        C = (21 * cohesion) / (n + 0.2),
-        S = 2.6 * separation
-      // A weak circulation about the y axis keeps distant schools in view.
-      // Near each wall the restoring acceleration rises quadratically.
+      // At high local density, turn down attraction without weakening
+      // collision avoidance. This prevents the collection of compact knots.
+      const A = (5.1 * alignment) / (n + 0.2),
+        C = (19 * cohesion) / ((n + 0.2) * (1 + 0.14 * n)),
+        S = 1.95 * separation
+      // A circulating current around an elliptical tube. The restoring
+      // force is radial only, so no bird is tied to a prescribed phase.
+      const nx = a / 1.09,
+        nz = c / 0.42
+      const rho = sqrt(nx * nx + nz * nz + 1e-4)
+      const radial = 1 - rho
+      const currentX = (-0.58 * nz) / rho
+      const currentZ = (0.223 * nx) / rho
+      const wave = 3.12 * a + 2.6 * c + time * 0.87
+      const swell = 1.62 * a - 2 * c - time * 0.72
+      const elevation = 0.208 * sin(wave) + 0.077 * sin(swell)
+      const lift =
+        0.208 * cos(wave) * (3.12 * u[i] + 2.6 * s[i] + 0.87) +
+        0.077 * cos(swell) * (1.62 * u[i] - 2 * s[i] - 0.72)
       const edge = (d: number, r: number) => Math.sign(d) * Math.max(0, Math.abs(d) - r) ** 2
-      let fx = S * sepX + C * comX + A * (flowX - n * u[i]) - 1.27 * c - 0.31 * a - 48 * edge(a, 1.09)
+      let fx =
+        S * sepX +
+        C * comX +
+        A * (flowX - n * u[i]) +
+        4.7 * (currentX - u[i]) +
+        (3.1 * radial * nx) / rho -
+        0.29 * a -
+        52 * edge(a, 1.11)
       let fy =
         S * sepY +
         C * comY +
-        A * (flowY - n * v[i]) -
-        0.84 * b -
-        126 * edge(b, 0.26) +
-        0.19 * cos(3.5 * a + 1.5 * time + 2 * c)
-      let fz = S * sepZ + C * comZ + A * (flowZ - n * s[i]) + 0.39 * a - 1.15 * c - 80 * edge(c, 0.43)
+        A * (flowY - n * v[i]) +
+        4.7 * (lift - v[i]) +
+        14 * (elevation - b) -
+        110 * edge(b, 0.32)
+      let fz =
+        S * sepZ +
+        C * comZ +
+        A * (flowZ - n * s[i]) +
+        4.7 * (currentZ - s[i]) +
+        (3.2 * radial * nz) / rho -
+        0.29 * c -
+        65 * edge(c, 0.52)
       if (threat > 0) {
         // Intersect the cursor ray with the central z plane. Add a tangential
         // escape impulse to the radial response to split and reunite the school.
@@ -148,7 +176,7 @@ function swarm() {
           dy = b - py,
           dz = c
         const d = sqrt(dx * dx + dy * dy + dz * dz) + 0.0001
-        const impulse = (threat * 17 * Math.max(0, 1 - d / predator) ** 2) / d
+        const impulse = (threat * 21 * Math.max(0, 1 - (d / predator) ** 2) ** 2) / d
         fx += impulse * (dx - 0.4 * dy)
         fy += impulse * (1.2 * dy + 0.4 * dx)
         fz += impulse * dz
@@ -163,7 +191,7 @@ function swarm() {
         dz = s[i] + dt * az[i]
       const speed = sqrt(dx * dx + dy * dy + dz * dz) + 1e-6
       const cruise = 0.42 + 0.09 * sin(i * 11.42 + time * 0.7)
-      const k = clamp(speed + (cruise - speed) * Math.min(1, 2.3 * dt), 0.2, 0.77 + threat * 0.23) / speed
+      const k = clamp(speed + (cruise - speed) * Math.min(1, 1.1 * dt), 0.2, 0.77 + threat * 0.23) / speed
       u[i] = dx * k
       v[i] = dy * k
       s[i] = dz * k
@@ -217,7 +245,7 @@ export default function SpatialBoidsSwarm(props: SpatialBoidsSwarmProps = {}) {
       py = 0
     const swatches = [
       ['#0b71da', '#4d42df', '#9a27d6', '#0a9896', '#dc3475', '#1952c6'],
-      ['#45ccff', '#7372ff', '#d46fff', '#2bffcd', '#ff6596', '#498dff'],
+      ['#5cdeff', '#8c9aff', '#e49fff', '#2bffcd', '#ff6596', '#498dff'],
     ]
     function draw(dt: number, p: SpatialBoidsSwarmProps) {
       const dark = p.theme === 'dark',
@@ -239,7 +267,8 @@ export default function SpatialBoidsSwarm(props: SpatialBoidsSwarmProps = {}) {
       broad.addColorStop(1, '#529aff00')
       ctx.fillStyle = broad
       ctx.fillRect(0, 0, w, h)
-      if (dark) ctx.globalCompositeOperation = 'lighter'
+      // Keep the depth-sorted wings on source-over in both themes. Even dense
+      // groups retain their individual colors on a dark background.
       // Batch by quantized depth, hue and wing face. Projecting the derivative
       // of x/(f-z) preserves velocity direction as birds approach the camera.
       const f = 3.1
@@ -260,7 +289,7 @@ export default function SpatialBoidsSwarm(props: SpatialBoidsSwarmProps = {}) {
         const dx = u[i] + (x[i] * s[i]) / (f - z[i]),
           dy = v[i] + (y[i] * s[i]) / (f - z[i])
         const length = sqrt(dx * dx + dy * dy) + 1e-5
-        const size = clamp(scale * 0.023, 2.3, 9) * (k / scale) ** 1.6 * (0.64 + 0.76 * length)
+        const size = clamp(scale * 0.021, 2.3, 9) * (k / scale) ** 1.6 * (0.64 + 0.76 * length)
         const rx = (size * dx) / length,
           ry = (size * dy) / length
         g.wing.moveTo(sx + rx, sy + ry)
@@ -288,7 +317,7 @@ export default function SpatialBoidsSwarm(props: SpatialBoidsSwarmProps = {}) {
         const g = groups[i],
           a = 0.26 + Math.floor(i / 6) * 0.17
         ctx.fillStyle = ctx.strokeStyle = colors[i % 6]
-        ctx.globalAlpha = a * 0.31
+        ctx.globalAlpha = a * 0.43
         ctx.stroke(g.quills)
         ctx.globalAlpha = a
         ctx.fill(g.wing)

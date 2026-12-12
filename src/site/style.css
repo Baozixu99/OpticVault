@@ -372,6 +372,12 @@ kbd,
 .card-base .probe {
   font-variant-numeric: tabular-nums;
 }
+/* A blur pass per moving HUD can stall Chromium's compositor. Keep the
+   translucent panels during a fling and restore blur as soon as it settles.
+   This also covers inline styles in the standalone engines on the wall. */
+:root[data-optic-scroll] .wall * {
+  backdrop-filter: none !important;
+}
 @container (max-width:535px) {
   .card-base .interact {
     display: none;

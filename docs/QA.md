@@ -1,14 +1,86 @@
-# OpticVault v1.0 工程交付与验收记录
+# OpticVault v2.0 交付报告
 
-2026-12-12 · Windows · Node 24.12.0 · Chromium 159.0.8154.6 · NVIDIA GeForce RTX 4060 / ANGLE D3D11
+2026-12-12 · Windows · Node 24.12.0 · Chromium 159.0.8154.6 · GeForce RTX 4060 · ANGLE D3D11
 
-[中文说明](../README.zh-CN.md) · [English documentation](../README.md) · [数值测试](../scripts/check-physics.mjs) · [浏览器验收脚本](../scripts/qa.mjs) · [本次实测数据](screenshots/qa.json)
+[中文使用指南](../README.zh-CN.md) · [English guide](../README.md) · [源代码仓库](https://github.com/Baozixu99/OpticVault) · [分发索引](../public/r/index.json) · [浏览器记录](screenshots/qa.json) · [GPU 记录](screenshots/guard.json) · [首次滚动记录](screenshots/scroll.json)
 
-[在线预览](https://baozixu99.github.io/OpticVault/) · [组件索引](https://baozixu99.github.io/OpticVault/r/index.json) · [精简目录](https://baozixu99.github.io/OpticVault/llms.txt) · [完整手册](https://baozixu99.github.io/OpticVault/llms-full.txt)
+**23 个独立引擎，11 行 × 4 列，44 格无空洞。** 本报告基于本地生产构建。先在 21 号拖动红色障碍观察候选路径的截断，再到 22 号投柱并切换至机载视角，最后用 23 号的 0.2 倍速核对支撑足与地形的相对位置。
 
-## 逐舱审计与升级清单
+## 调度与打包
 
-表中编号按陈列墙的 `meta.order` 排列。工程目录前缀保持原有顺序，链接直达实际组件。
+- [注册表](../src/capsules/index.ts)首屏只同步读取元数据。React.lazy 载入运行组件，Suspense 显示磨砂骨架。独立的 Vite `?raw` 分包按需读取同一份 TSX。顶栏中英计数都取完整注册表的长度，筛选不会改变引擎总数。
+- [调度器](../src/scheduler/ViewportScheduler.tsx)统一分配六个 WebGL 名额。实验舱独占舞台，首页依次比较指针焦点、距视口中心的二维距离，等距时保留最近使用者。先通知离场，再激活入场。巡航目标 30 FPS、DPR 上限 1.25，悬停和实验舱跟随刷新率、DPR 上限 2。
+- [休眠与恢复](../src/scheduler/useCapsuleLifecycle.ts)在卸载前捕获高清 WebP，异步结果按代次验收，避免过期快照覆盖新画面。GPU 资源随卸载释放，重入后从初态重建，首帧就绪再淡出旧图。已访问的 2D 舱保留画布与缓冲，休眠时停止积分和动画循环。
+- 快速滚动时，新经过的舱优先显示由实际组件生成的本地 WebP，已挂载的非焦点 2D 舱保持最新一帧，仍在视口内的 GPU 舱继续渲染。滚动期间临时跳过墙内的背景模糊合成，保留半透明底色。指针可立即唤醒，快速滚动停止 135 ms 后恢复正常调度与磨砂效果。04 的 HTML 量表直接渲染，21 额外生成中英两套画面。
+- [守卫专项](../scripts/check-guard.mjs)逐次记录上下文创建，并用弱引用核实旧上下文是否仍有效。12 个 GPU 舱同屏时同时存活峰值为 **6**，其余 6 个显示快照。逐一悬停、进入实验舱、关闭恢复和移动视口中心的过程中，累计创建 123 个上下文，未超额。逐行停留核实 23 个舱都实际运行。
+
+### 两项回归修复
+
+- **快速掠过休眠卡片**。同一帧移入再移出时，React 可能合并两次调度，画布会一直挂载。原实现会把其中一个活跃画布标为未就绪，导致快照遮住画面。现在只在画布实际卸载后清除就绪标记。复验同一批次的指针移入和移出，六个画布全部保持就绪。
+- **暂停时切换语言**。21 和 23 的画布显式设置语言，避免字体选择滞后。21 号的暂停测试核对中英文标签及每条轨迹的绘制坐标，往返切换后连标签位置和宽度也逐项相同。静置期间的画布图像逐字节一致。跨语言重绘的抗锯齿会有轻微色差，因此重绘前后比对绘制指令。
+
+## 第 6～11 行的 13 个新引擎
+
+| 编号与源码 | 实现与可复验操作 |
+|---|---|
+| [11 光电异构架构](../src/capsules/11-scroll-layer-exploder/ScrollLayerExploder.tsx) | 96 枚微透镜、光波导、分区交叉开关、八组 HBM 和 352 枚底座引脚。拖标尺、按键或 Ctrl / ⌘ 加滚轮调节五层间距，32 路脉冲与引线同步，JSON 可替换名称和指标。 |
+| [12 三维鸟群](../src/capsules/12-spatial-boids-swarm/SpatialBoidsSwarm.tsx) | 1,344 只飞羽通过空间哈希查找相邻 27 个网格中的邻居。分离、对齐、凝聚和软边界共同控制回旋，指针斥力扰动队形，近远透视与尾迹显示速度。 |
+| [13 水波焦散](../src/capsules/13-water-ripples-caustics/WaterRipplesCaustics.tsx) | 双 FBO 求解高度场，梯度法线决定斯涅尔折射，折射光线散度驱动水底焦散。雨滴和指针划动分别产生环形波和 V 形尾波。 |
+| [14 图灵珊瑚](../src/capsules/14-reaction-diffusion-turing/ReactionDiffusionTuring.tsx) | Gray–Scott 每帧迭代 8～12 步，浓度梯度形成浮雕高光。用指针播种，切换珊瑚、分裂细胞与迷宫三组参数比较自组织过程。 |
+| [15 相对论透镜](../src/capsules/15-relativistic-gravity-lens/RelativisticGravityLens.tsx) | 片元着色器数值积分史瓦西光线测地线，拖动调整倾角和半径。浅色可见星轨网格畸变，深色显示多普勒增亮、光子环与吸积盘次级像。 |
+| [16 泰森碎裂](../src/capsules/16-voronoi-crystal-shatter/VoronoiCrystalShatter.tsx) | 按冲击点重建 Voronoi 拓扑。碎片各有质心、速度、角速度和切面光照，非线性弹簧驱动逆向复原。 |
+| [17 风洞丝绸](../src/capsules/17-aerodynamic-verlet-cloth/AerodynamicVerletCloth.tsx) | 45×22 个 Verlet 质点，七轮结构与剪切约束，三维 Perlin 风场。924 个面元利用叉积法线计算各向异性光泽。抓取后松开可见回弹。 |
+| [18 点云排版](../src/capsules/18-kinetic-pointcloud-morph/KineticPointcloudMorph.tsx) | 离屏栅格化采样，5,600 颗粒子经旋度场扰动后重组。默认依次切换 OPTIC、PHYSICS、EMBODIED、60 FPS，可注入文本并用指针推开字形。 |
+| [19 薄膜干涉](../src/capsules/19-thin-film-iridescence/ThinFilmIridescence.tsx) | 对 650、535、455 nm 三个波长计算偏振干涉，叠加微棱镜法线和拉丝高光。拖动倾转，调节 150～800 nm 膜厚、折射率和周期。 |
+| [20 声学地形](../src/capsules/20-fft-acoustic-terrain/FftAcousticTerrain.tsx) | 48 道频谱丝带各含 144 个采样点。默认由多频谐波驱动，用户可主动启用 4,096 点麦克风 FFT，拒绝权限或静音时回到合成信号。 |
+| [21 机械臂可供性场](../src/capsules/21-embodied-vla-affordance/EmbodiedVlaAffordance.tsx) | 高斯等势线叠加 12 条随机候选轨迹，逐段解析求解首次穿越护栏的交点，截断并择优跟踪。障碍物和目标均可拖动，JSON 可更改护栏半径和分支数。 |
+| [22 无人机空间规划](../src/capsules/22-uav-lidar-esdf-planner/UavLidarEsdfPlanner.tsx) | 加速度和重力驱动俯仰与横滚。默认每次扫描 96 个方位 × 11 个仰角，12,288 点环形缓冲、八叉树体素和 ESDF 切片显示环境。投柱后重新搜索三维路径，检查 B 样条及安全走廊，支持机载视角和 JSON 障碍。 |
+| [23 六足地形步态](../src/capsules/23-procedural-hexapod-gait/ProceduralHexapodGait.tsx) | 交替三角步态、世界坐标锁足、抛物线摆动与六条三维双骨 IK 链。最小二乘拟合支撑平面，约束步幅和转角以避免支撑腿越界。可开关相位及力矩标记。 |
+
+## 验收数据
+
+### 构建与分发
+
+- `npm run build:registry`、`npm run build`、严格 TypeScript 检查、`npm test` 和 Prettier 检查通过。23 个组件各有 3 组预设，共 69 组。两份 README 覆盖全部分类及源文件路径。
+- [目录 Schema](https://ui.shadcn.com/schema/registry.json) 与 [条目 Schema](https://ui.shadcn.com/schema/registry-item.json) 校验了 1 份索引和 23 份组件 JSON。加上 [llms.txt](../public/llms.txt) 与 [llms-full.txt](../public/llms-full.txt)，共 **26** 份静态分发文件。生产包包含 51 个 JS 分包、1 份 CSS 和 46 张本地 WebP。常规构建与空目录构建的 126 个文件逐字节相同。`npm run check:dist -- http://localhost:5173/` 确认所有 URL 返回 HTTP 200，内容与 `public/` 和 `dist/` 的 SHA-256 一致。
+- [分发测试](../scripts/check-distribution.mjs)检查 TypeScript 语法树和动态导入。独立 TSX 只依赖 React 或 Three.js，无站点、调度器或其他舱的导入。23 份分发源码均通过独立严格编译，浏览器复制的真实源码与 JSON 完全一致。
+
+### 浏览器与数值回归
+
+| 检查 | 本次观测 |
+|---|---|
+| [全站交互](../scripts/qa.mjs) | 1280 与 1440 像素宽度下逐一比对每个框体坐标和跨度。23 舱均测试双主题、鼠标、预设、滑块、源码和安装路径。8 个数据舱均验证错误 JSON、非法结构和有效注入。 |
+| [首次连续滚动](../scripts/check-scroll.mjs) | 1440×900 视口，首次从页顶到页底 3,012 像素再返回，每程 3.2 秒。下行 179.7 FPS、最长 11.2 ms，回程 180.0 FPS、最长 5.9 ms。1,151 个帧间隔均在 16.67 ms 内。 |
+| 全页往返压力 | 4 秒两次全页往返，720 个间隔，平均 180.0 FPS，P95 为 5.6 ms，最长 6.0 ms。优化前曾记录 41.9 ms 长帧。两种滚动测试均记录完整的页面 requestAnimationFrame 时间间隔，结果仅适用于本机本轮测量，单舱巡航有独立限帧。 |
+| [恢复与布局](../scripts/check-recovery.mjs) | 20 轮开关实验舱，100 次 GPU 画面恢复，未发现快照与首帧间的空档。每 5 轮强制回收后，JS 堆使用量在 11.33～12.53 MiB 之间。320、360、390、768、1024、1280 像素六种宽度下核对中英铭牌。 |
+| [兼容性](../scripts/check-fallbacks.mjs) 与 [波动光学](../scripts/check-optics.mjs) | 03、05 共六组兼容路径。13、14 强制切换 RG16F、RGBA16F 和打包 RGBA8，验证可见像素和运动。13、14、15、19 分别检查双主题、输入、暂停和人为触发上下文丢失后的重建。 |
+| [运动学](../scripts/check-motion.mjs) | 验证鸟群空间哈希、294 块 Voronoi 碎片与 795 段共享边、丝绸约束及回弹、字形粒子的旋度场。 |
+| [护栏与步态](../scripts/check-embodied.mjs) | 348 条轨迹中截断 241 条，保留 107 条。52,200 个六足姿态、2,265 次落足、193,149 次连续支撑足坐标比较，最大滑移为 0。浏览器 0.2 倍速下观察到两组交替相位和全支撑过渡，另做 3,177 次支撑足比较，滑移仍为 0。 |
+| [空间仪器](../scripts/check-spatial.mjs) | 11 的标尺、快捷键和五层 JSON 通过。20 以本地振荡器构造音频流，覆盖实测 FFT、静音、拒绝、暂停与释放，未调用物理麦克风。22 的 1 次地面点击、2 次按钮投柱均被扫描检出，三次路径规划分别用时 0.8、0.5、0.6 ms，碰撞计数为 0。另测视角旋转、拉近及 JSON 门架。 |
+
+测试未出现意外 WebGL 上下文丢失、页面异常、控制台报错或警告、失败 HTTP 响应或外部资源请求。主动释放与测试脚本主动模拟的丢失单独验收。这里未覆盖所有显卡、浏览器或长时间运行条件。
+
+### 演示边界
+
+21 使用程序化随机策略模拟候选动作。22 从虚拟场景的已知几何计算有向距离，新增障碍通常在首次 LiDAR 回波后加入地图，完全被遮挡时允许在 0.84 秒后使用用户注入的几何信息。23 的力矩读数按单位载荷估计。上述结果用于交互仿真，不能推断真实机器人性能或飞行安全。
+
+## 浏览器实拍
+
+以下两图使用 1440 像素宽的实际生产页面，聚焦 11 号以展开拆解标尺。画面里有七个 GPU 舱，22 号显示休眠快照及 0 FPS。可在[无人机实验舱实拍](screenshots/08-lidar.png)中查看其运行状态。21 号画布内的截断计数逐帧更新，底栏探针每 500 ms 采样一次，两者可能短暂不同。
+
+### 第 6～11 行 · Light Optical
+
+![新增 13 舱浅色实拍](screenshots/05-wave-light.png)
+
+### 第 6～11 行 · Dark Glow
+
+![新增 13 舱深色实拍](screenshots/06-wave-dark.png)
+
+[完整浅色墙](screenshots/01-light.png) · [完整深色墙](screenshots/02-dark.png) · [信号注入](screenshots/03-signal.png) · [骑行 IK 慢放](screenshots/04-ik.png) · [风洞抓取](screenshots/07-cloth.png) · [无人机重规划](screenshots/08-lidar.png) · [六足慢放](screenshots/09-gait.png)
+
+## 01～10 号舱的审计基线与回归
+
+下表保留 v1.0 审计记录，按界面编号排列。v2.0 在此基础上避免了 02 暂停时的重复绘制，保留原粒子数量、求解器和交互。编号 05～08 的历史目录前缀与展示顺序不同。
 
 | 展示舱 | 本次核查与升级 | 推荐复验 |
 |---|---|---|
@@ -22,45 +94,3 @@
 | [08 融合棱镜](../src/capsules/05-crystal-prism-injector/CrystalPrismInjector.tsx) | 8 核、192 个实例化事件和跨模态细丝。扫描卡从实际边界发射，逐帧锁定节点，命中触发球面冲击、方向环和局部回弹。近距晶面渐隐，标签避开扫描卡。 | 切换领域并手动发射，使用 Ctrl 或 ⌘ 加滚轮拉近。 |
 | [09 旋度洋流](../src/capsules/09-curl-noise-ocean/CurlNoiseOcean.tsx) | 卡片顶栏新增一键矢量网格，箭头加描边。4,800 个粒子在指针涡旋附近自适应细分时间步，调参和改变像素比时保留流线。 | 切换顶栏网格，反转扰动极性，比较箭头与粒子轨迹。 |
 | [10 机械臂与丝带](../src/capsules/10-fabrik-verlet-tentacle/FabrikVerletTentacle.tsx) | 关节补齐轴承刻度和转角扇区。六条丝带采用 120 Hz Verlet 积分、沿丝带变化的质量与阻尼，保留真实梢端轨迹。 | 快速横移后急停，观察关节停止后梢端的惯性超调。 |
-
-## 构建与分发
-
-- [组件注册表](../src/capsules/index.ts) 通过 Vite 的 `?raw` 按需读取组件本体。[分发检查](../scripts/check-distribution.mjs) 遍历 TypeScript 语法树，检查导入、重导出和动态依赖。组件层没有引用 [展示站](../src/site) 或 [调度器](../src/scheduler)。10 个 TSX 从各自 JSON 提取后通过独立严格编译。
-- `npm run build:registry`、`npm run build`、`npm run check:dist` 与格式检查通过。11 个 JSON 通过 [shadcn 目录 Schema](https://ui.shadcn.com/schema/registry.json) 和 [组件 Schema](https://ui.shadcn.com/schema/registry-item.json) 校验。十个实验舱的剪贴板源码与各自分发源码一致。
-- 生产站可托管在根路径或子目录。GitHub Pages 从 `gh-pages` 发布。运行 `npm run check:dist -- https://baozixu99.github.io/OpticVault/` 可复验远端文件。实测首页、索引、10 个组件 JSON 和两份手册均为 HTTP 200，13 份分发文件与本地 SHA-256 一致。公网 Chromium 验证了 4×5 排布、五个 GPU 画面、棱镜发射、动态源码、安装命令路径、弹窗关闭恢复与矢量网格。
-
-## 自动检查与实测边界
-
-| 检查 | 结果 |
-|---|---|
-| `npm test` | 1,440 组双腿角度，最大脚踏锁定误差 3.55×10⁻¹⁵。27,000 步刚柔求解含 2,139 次完全伸展，最大连杆长度误差 1.99×10⁻¹³。三种指针场的 6,144 个网格内点，最大数值散度绝对值 5.38×10⁻⁹。 |
-| [急停测试](../scripts/check-whip.mjs) | 无风条件下，挂点停稳后自由端继续移动 314.18 个场景单位，在 0.792 秒时越过挂点 115.76 个单位，峰值拉伸 4%。 |
-| `npm run qa` | 1440 和 1280 像素下逐卡验证 20 格无空洞。通过暂停像素冻结、双主题、双语言、筛选、全屏、预设、调参、数据校验和复制测试。无控制台警告、页面异常、失败响应或第三方请求。 |
-| [恢复与布局](../scripts/check-recovery.mjs) | 两个主题共开关 20 轮。5 个底层 GPU 组件共 100 次释放与恢复，逐次检查上下文、画面对比度及像素变化。快照留至首帧就绪，未检出交接空档。中英文界面在 320、360、390、768、1024、1280 像素下的标题、探针、展开按钮、扫描卡和可见标签均通过边界检查。 |
-| [渲染回退](../scripts/check-fallbacks.mjs) | 模拟缺线性过滤、混合 FBO 失败、缺浮点扩展、全部 FBO 失败和两舱禁用 WebGL2。6 个场景均采样到彩色且持续变化的像素。 |
-| 内存抽样 | 强制回收后，第 10 轮和第 20 轮分别使用 11.72 和 11.69 MiB JS 堆，均有 302 个监听器。最后一轮之前的旧画布与弹窗弱引用全部释放。该结果只覆盖本次测试时长及浏览器，未直接测量显存。 |
-| 滚动采样 | 1440×900 视口，4 秒往返两次，630 个页面帧间隔，平均 157.5 FPS，P95 为 11.1 ms，98.73% 的间隔不超过 16.67 ms，最长 55.6 ms。巡航组件独立限频至约 30 FPS。 |
-
-休眠中的 2D 画布保留缓冲。GPU 组件以快照过渡，从程序化初态重新开始，流体场和三维视角不会跨卸载保存。风洞与晶体的 CPU 回退降低分辨率，三项 Three.js 场景缺少 WebGL2 时显示兼容性提示。实测覆盖 Windows Chromium 与模拟能力缺失，未覆盖 Safari、Firefox 或移动真机。
-
-## 浏览器实测截图
-
-以下均取自生产构建。全景使用足以容纳整面陈列墙的真实视口。
-
-### 1 · Light Optical
-
-![浅色光学全景](screenshots/01-light.png)
-
-### 2 · Dark Glow
-
-![暗色辉光全景](screenshots/02-dark.png)
-
-### 3 · 信号注入
-
-修改后的 Pulse 数据通过扫描卡向多模态融合棱镜发射，舞台独立使用暗色主题和 0.5 倍速。
-
-![棱镜光束](screenshots/03-signal.png)
-
-### 4 · 0.2 倍速双骨 IK
-
-![慢放与骨架引导](screenshots/04-ik.png)

@@ -1,11 +1,11 @@
 {
   "browser": "159.0.8154.6",
   "scroll": {
-    "fps": 157.5,
-    "frames": 630,
-    "p95ms": 11.1,
-    "maxMs": 55.6,
-    "within60HzBudget": 98.73
+    "fps": 180,
+    "frames": 720,
+    "p95ms": 5.6,
+    "maxMs": 6,
+    "within60HzBudget": 100
   },
   "capsules": [
     "omni-modal-astrolabe",
@@ -17,6 +17,19 @@
     "spatial-clip-wipe",
     "crystal-prism-injector",
     "curl-noise-ocean",
-    "fabrik-verlet-tentacle"
+    "fabrik-verlet-tentacle",
+    "scroll-layer-exploder",
+    "spatial-boids-swarm",
+    "water-ripples-caustics",
+    "reaction-diffusion-turing",
+    "relativistic-gravity-lens",
+    "voronoi-crystal-shatter",
+    "aerodynamic-verlet-cloth",
+    "kinetic-pointcloud-morph",
+    "thin-film-iridescence",
+    "fft-acoustic-terrain",
+    "embodied-vla-affordance",
+    "uav-lidar-esdf-planner",
+    "procedural-hexapod-gait"
   ]
 }

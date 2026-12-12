@@ -31,6 +31,35 @@ export class Pool {
   private tick = 0
   private frame = 0
   private crowded = false
+  private lastScroll = 0
+  private lastY = 0
+  private coast = 0
+  get flinging() {
+    return this.coast !== 0
+  }
+  // Avoid compiling a shader for a tile passing through during a fling.
+  // Existing GPU frames stay live. Unfocused CPU canvases hold their last
+  // bitmap during rapid travel, and pointer focus always wins.
+  private scroll = () => {
+    const now = performance.now()
+    const travel = Math.abs(window.scrollY - this.lastY)
+    if (travel > Math.max(3, Math.min(60, now - this.lastScroll) * 0.65)) {
+      const starting = !this.coast
+      window.clearTimeout(this.coast)
+      this.coast = window.setTimeout(() => {
+        this.coast = 0
+        document.documentElement.removeAttribute('data-optic-scroll')
+        this.reconcile()
+      }, 135)
+      if (starting) {
+        document.documentElement.setAttribute('data-optic-scroll', '')
+        this.reconcile()
+      }
+    }
+    this.lastScroll = now
+    this.lastY = window.scrollY
+    this.reposition()
+  }
   private reposition = () => {
     if (this.crowded && !this.frame)
       this.frame = requestAnimationFrame(() => {
@@ -39,10 +68,14 @@ export class Pool {
       })
   }
   listen() {
-    window.addEventListener('scroll', this.reposition, { passive: true })
+    this.lastY = window.scrollY
+    window.addEventListener('scroll', this.scroll, { passive: true })
     window.addEventListener('resize', this.reposition)
     return () => {
-      window.removeEventListener('scroll', this.reposition)
+      window.removeEventListener('scroll', this.scroll)
+      clearTimeout(this.coast)
+      this.coast = 0
+      document.documentElement.removeAttribute('data-optic-scroll')
       window.removeEventListener('resize', this.reposition)
       cancelAnimationFrame(this.frame)
       this.observer?.disconnect()
@@ -81,7 +114,11 @@ export class Pool {
     this.reconcile()
   }
   reconcile() {
-    const candidates = [...this.slots].filter(([, s]) => !this.covered && s.visible && s.gpu)
+    const awaiting = (el: Element, s: Slot) =>
+      this.coast !== 0 && !s.focus && s.state === 'hibernated' && el.hasAttribute('data-preview')
+    const candidates = [...this.slots].filter(
+      ([el, s]) => !this.covered && s.visible && s.gpu && !awaiting(el, s),
+    )
     this.crowded = candidates.length > MAX_ACTIVE_WEBGL
     if (this.crowded) {
       const distances = new Map<Slot, number>()
@@ -96,7 +133,8 @@ export class Pool {
     }
     const chosen = new Set(candidates.slice(0, MAX_ACTIVE_WEBGL).map(([, s]) => s))
     const wake: Slot[] = []
-    for (const slot of this.slots.values()) {
+    for (const [el, slot] of this.slots) {
+      if (awaiting(el, slot)) continue
       if (this.covered || !slot.visible || (slot.gpu && !chosen.has(slot))) {
         if (slot.state !== 'hibernated') {
           slot.state = 'hibernated'
@@ -105,7 +143,12 @@ export class Pool {
       } else wake.push(slot)
     }
     for (const slot of wake) {
-      const mode = this.paused ? 'paused' : slot.focus ? 'active' : 'ambient'
+      const mode =
+        this.paused || (this.flinging && !slot.gpu && !slot.focus)
+          ? 'paused'
+          : slot.focus
+            ? 'active'
+            : 'ambient'
       if (slot.state === mode) continue
       if (slot.state === 'hibernated' || mode === 'active') slot.used = ++this.tick
       slot.state = mode

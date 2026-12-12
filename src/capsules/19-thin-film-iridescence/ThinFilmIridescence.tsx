@@ -117,8 +117,8 @@ float brushedLobe(vec3 normal,vec3 eye,vec3 light,vec3 tangent){
 }
 vec3 coat(vec2 p,vec3 eye,float edge,float px){
   float r=length(p);
-  vec2 radial=p/max(.0001,r);
-  float angle=atan(p.y,p.x);
+  vec2 radial=r>.00001?p/r:vec2(1.,0.);
+  float angle=atan(radial.y,radial.x);
   vec2 tangent=vec2(-radial.y,radial.x);
   float dial=engraving?1.-smoothstep(.498,.506,r):0.;
   float rim=1.-smoothstep(.0,.045,-edge);
@@ -135,11 +135,11 @@ vec3 coat(vec2 p,vec3 eye,float edge,float px){
   // Concentric machining in the medallion, linear brush on the substrate.
   vec2 brush=mix(vec2(1.,0.),tangent,dial);
   float grain=hash(vec2(floor(mix(p.y,r,dial)*820.),floor(p.x*2.)));
-  gradient+=brushing*(grain-.5)*.09*vec2(-brush.y,brush.x);
+  gradient+=brushing*(grain-.5)*.035*vec2(-brush.y,brush.x);
   vec3 n=normalize(vec3(gradient,1.));
   float ci=clamp(dot(eye,n),.035,1.);
   vec3 spectrum=reflectance(ci);
-  vec3 tint=sqrt(clamp(spectrum*5.7,0.,1.));
+  vec3 tint=sqrt(clamp(spectrum*5.1,0.,1.));
   vec3 reflected=reflect(-eye,n);
   float softbox=exp(-pow(abs(reflected.x+reflected.y*.41+.34)*5.5,2.));
   softbox+=.74*exp(-pow(abs(reflected.x+reflected.y*.41-.69)*8.,2.));
@@ -148,7 +148,7 @@ vec3 coat(vec2 p,vec3 eye,float edge,float px){
     .8*brushedLobe(n,eye,normalize(vec3(.61,-.47,.93)),vec3(brush,0.));
   float glint=pow(max(0.,dot(reflected,lamp)),78.);
   float fresnel=pow(1.-ci,4.);
-  float value=.71+.23*max(0.,dot(n,lamp))+.18*brushing*(grain-.5)-.085*groove*(1.-dial);
+  float value=.71+.23*max(0.,dot(n,lamp))+.12*brushing*(grain-.5)-.085*groove*(1.-dial);
   float tick=line(fract(angle*112./tau+.5)-.5,.091,.058);
   float major=pow(.5+.5*cos(angle*28.),8.);
   float ring=line(r-.48,.004,px)+line(r-.35,.004,px)+line(r-.389,.002,px);
@@ -158,11 +158,11 @@ vec3 coat(vec2 p,vec3 eye,float edge,float px){
   float outlines=line(edge+.043,.0038,px)+.54*line(edge+.062,.002,px);
   vec3 color;
   if(dark){
-    color=tint*(value*.75+.51*softbox+.74*brushed*brushing);
+    color=tint*(value*.67+.57*softbox+.8*brushed*brushing);
     color+=vec3(.54,.81,1.)*(.47*glint+.42*fresnel+.7*engravingMask);
     color+=vec3(.75,.86,1.)*.6*outlines;
   }else{
-    color=mix(tint*value,vec3(.965,.99,1.),min(.95,.14+.33*softbox+.52*brushed*brushing+.26*glint));
+    color=mix(tint*value,vec3(.965,.99,1.),min(.95,.06+.5*softbox+.72*brushed*brushing+.57*glint));
     color=mix(color,vec3(.038,.105,.43),min(.9,.59*engravingMask+.46*outlines+.73*fresnel));
   }
   return color;
@@ -184,7 +184,7 @@ void main(){
   float shadow=plate(local+vec2(-.045,.073));
   vec3 background;
   if(dark){
-    background=vec3(.014,.021,.064)+vec3(.18,.15,.43)*exp(-3.8*abs(edge));
+    background=vec3(.009,.016,.044)+vec3(.1,.15,.40)*exp(-3.8*abs(edge));
   }else{
     background=mix(vec3(.967,.985,1.),vec3(.15,.28,.73),exp(-max(0.,shadow)*13.)*.23);
   }
@@ -208,18 +208,18 @@ function createScene(gl: WebGL2RenderingContext, release: Release) {
     },
     render(p: ThinFilmIridescenceProps, dt: number, pointer: Probe) {
       const {
-        thickness = 452,
-        ior = 1.52,
-        pitch = 145,
-        slope = 0.47,
+        thickness = 785,
+        ior = 1.53,
+        pitch = 205,
+        slope = 0.31,
         brushing = 0.82,
         rotation = 0.78,
         engraving = true,
       } = p
       phase += dt * rotation
       const tracking = pointer.inside && p.runState !== 'ambient'
-      const tx = tracking ? 1.46 * (pointer.x - 0.5) : 0.41 * Math.sin(phase + 0.66)
-      const ty = tracking ? 1.12 * (0.5 - pointer.y) : 0.22 * Math.cos(0.75 * phase)
+      const tx = tracking ? 1.46 * (pointer.x - 0.5) : 0.51 * Math.sin(phase + 0.55)
+      const ty = tracking ? 1.12 * (0.5 - pointer.y) : 0.33 * Math.cos(0.68 * phase)
       x += (tx - x) * (1 - Math.exp(-dt * 9))
       y += (ty - y) * (1 - Math.exp(-dt * 9))
       draw.bind()

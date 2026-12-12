@@ -1,0 +1,24 @@
+[
+  {
+    "from": 0,
+    "to": 3012,
+    "limit": 3012,
+    "frames": 575,
+    "fps": 179.7,
+    "p95ms": 5.6,
+    "maxMs": 11.2,
+    "within60HzBudget": 100,
+    "missed": []
+  },
+  {
+    "from": 3012,
+    "to": 0,
+    "limit": 3012,
+    "frames": 576,
+    "fps": 180,
+    "p95ms": 5.6,
+    "maxMs": 5.9,
+    "within60HzBudget": 100,
+    "missed": []
+  }
+]

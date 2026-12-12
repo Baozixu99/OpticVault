@@ -47,12 +47,17 @@ const remote = deployment ? new URL(deployment.replace(/\/?$/, '/')) : null
 const compact = await read(join(root, 'public/llms.txt'))
 const full = await read(join(root, 'public/llms-full.txt'))
 const manifest = ['llms.txt', 'llms-full.txt', 'r/index.json']
+const standalone = new Map()
+const pkg = JSON.parse(await read(join(root, 'package.json')))
+for (const manual of [compact, full]) assert(manual.includes(pkg.repository), 'Missing repository link')
 for (const item of registry.items) {
   const key = 'r/' + item.name + '.json'
   const {
     files: [file],
   } = JSON.parse(await read(join(root, 'public', key)))
   const name = file.path.split('/').at(-1)
+  assert(!standalone.has(name), 'Duplicate source filename ' + name)
+  standalone.set(name, file.content)
   const directory = dirs.find((d) => d.isDirectory() && d.name.endsWith('-' + item.name))
   assert(directory, item.name)
   const src = normal(await read(join(base, directory.name, name)))
@@ -61,6 +66,25 @@ for (const item of registry.items) {
     assert(manual.includes(registry.homepage + '/' + key), item.name + ' URL missing')
   manifest.push(key)
 }
+// Type-check the delivered text without making project declarations (including
+// Vite client globals) available to it. No files are installed in another app.
+const options = {
+  noEmit: true,
+  strict: true,
+  skipLibCheck: true,
+  types: ['react'],
+  jsx: ts.JsxEmit.ReactJSX,
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+}
+const host = ts.createCompilerHost(options)
+const virtual = new Map([...standalone].map(([name, text]) => [resolve(root, '.isolated', name), text]))
+const upstream = host.readFile
+host.readFile = (file) => virtual.get(resolve(file)) ?? upstream(file)
+const program = ts.createProgram([...virtual.keys()], options, host)
+const diagnostics = ts.getPreEmitDiagnostics(program)
+assert(!diagnostics.length, ts.formatDiagnosticsWithColorAndContext(diagnostics, host))
 for (const key of manifest) {
   const data = await read(join(root, 'public', key))
   assert.equal(hash(await read(join(root, 'dist', key))), hash(data), key + ' differs in dist')

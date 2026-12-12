@@ -446,6 +446,7 @@ export default function IKParticleCyclist(props: IKParticleCyclistProps = {}) {
         frames = 0
       }
     }
+    let painted: IKParticleCyclistProps | undefined
     function update() {
       const { runState = 'active', maxDpr = runState === 'ambient' ? 1.25 : 2 } = current.current
       const dpr = min(window.devicePixelRatio, max(0.5, maxDpr))
@@ -468,7 +469,17 @@ export default function IKParticleCyclist(props: IKParticleCyclistProps = {}) {
         sampled = performance.now()
         frames = 0
       }
-      if (resized || runState === 'paused') draw(0)
+      // Keep an unchanged bitmap during a pause. Repainting 6,338 sprite
+      // quads here would block the browser's first scroll composite.
+      const p = current.current
+      if (
+        resized ||
+        !painted ||
+        (runState === 'paused' &&
+          (painted.theme !== p.theme || painted.skeleton !== p.skeleton || painted.accent !== p.accent))
+      )
+        draw(0)
+      painted = p
     }
     const observer = new ResizeObserver(update)
     refresh.current = update

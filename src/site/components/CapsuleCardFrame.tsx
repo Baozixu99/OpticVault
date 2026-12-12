@@ -20,8 +20,9 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
     gpu,
     theme,
   )
-  const poster = previews['../previews/' + item.id + '-' + theme + '.webp']
-  const still = snapshot || (gpu && !ready ? poster : undefined)
+  const previewPath = '../previews/' + item.id + '-' + theme
+  const poster = previews[previewPath + '-' + lang + '.webp'] ?? previews[previewPath + '.webp']
+  const still = snapshot || (!mounted || (gpu && !ready) ? poster : undefined)
   const [grid, toggleGrid] = useState(false)
   const gridLabel = item.controls.vectorGrid?.label[lang]
   const [stats, report] = useState<Stats>()
@@ -35,6 +36,7 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
       ref={frame}
       data-id={item.id}
       data-gpu={gpu}
+      data-preview={poster ? '' : undefined}
       data-state={state}
       data-ready={ready}
       onPointerEnter={() => focus(true)}
@@ -116,8 +118,8 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
         )}
         <span className="probe inline-flex items-center ml-auto">
           {stats?.metric && <span>{stats.metric}</span>}
-          {paused ? <Pause size={13} /> : <Activity size={15} />}{' '}
-          {paused ? t.paused : (stats?.fps ?? '–') + ' FPS'}
+          {paused || asleep ? <Pause size={13} /> : <Activity size={15} />}{' '}
+          {paused ? t.paused : asleep ? '0 FPS' : (stats?.fps ?? '–') + ' FPS'}
         </span>
       </div>
     </article>

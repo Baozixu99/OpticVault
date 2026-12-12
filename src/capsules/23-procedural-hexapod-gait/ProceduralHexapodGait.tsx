@@ -452,13 +452,6 @@ export default function ProceduralHexapodGait(props: ProceduralHexapodGaitProps 
           c.strokeStyle = orange
           c.lineWidth = 2.25
           c.stroke()
-          c.fillStyle = dark ? '#e8f8ff' : '#102954'
-          c.font = 'bold 10px monospace'
-          c.fillText(
-            (i < 3 ? 'L' : 'R') + ((i % 3) + 1) + ' · ' + Math.round(chain.torque * 100) + '%',
-            b.x - 22,
-            max(11, b.y - 15),
-          )
         }
       }
       ordered.slice(0, 3).forEach(drawLeg)
@@ -527,6 +520,27 @@ export default function ProceduralHexapodGait(props: ProceduralHexapodGaitProps 
         )
       }
       if (p.diagnostics) {
+        // Place torque readouts in rails, clear of the moving chassis. Sort
+        // each set by elevation to keep the leader lines from crossing.
+        const tips = chains
+          .map(({ knee, torque }, i) => ({ pos: project(knee), torque, i }))
+          .sort((a, b) => a.pos.x - b.pos.x)
+        for (const offset of [0, 3]) {
+          tips
+            .slice(offset, offset + 3)
+            .sort((a, b) => a.pos.y - b.pos.y)
+            .forEach(({ pos, torque, i }, row) => {
+              const text = (i < 3 ? 'L' : 'R') + ((i % 3) + 1) + ' · ' + Math.round(100 * torque) + '%'
+              const size = c.measureText(text).width + 14
+              const x = offset === 0 ? left : 640 - left - size,
+                y = 68 + row * 38
+              const pin = { x: offset === 0 ? x + size : x, y: y + 10, s: 1 }
+              const col = legs[i].planted ? cyan : orange
+              line(pin, pos, col + '90', 0.8)
+              label(x, y, text)
+              circle(pin, 2.6, col)
+            })
+        }
         label(
           left,
           197,
@@ -590,6 +604,7 @@ export default function ProceduralHexapodGait(props: ProceduralHexapodGaitProps 
   return (
     <canvas
       ref={ref}
+      lang={props.lang === 'en' ? 'en' : 'zh-CN'}
       style={{ display: 'block', height: '100%', width: '100%', touchAction: 'pan-y', cursor: 'crosshair' }}
     />
   )

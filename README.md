@@ -1,14 +1,14 @@
-# OpticVault
+# OpticVault 2.0
 
 [GitHub repository](https://github.com/Baozixu99/OpticVault)
 
-**10 interactive simulations for React 19** · TypeScript · MIT · [简体中文](README.zh-CN.md) · [Live gallery](https://baozixu99.github.io/OpticVault/)
+**23 interactive simulations for React 19** · TypeScript · MIT · [简体中文](README.zh-CN.md) · [Live gallery](https://baozixu99.github.io/OpticVault/)
 
-Inspect a pressure solver, take a particle rig down to one-fifth speed, or fire a signal through a crystal. Each capsule runs inside the gallery, expands into a lab, and ships as one TSX file. Geometry, shaders, continent outlines and sprite textures are generated locally. Once built, the site runs from a local HTTP server without access to the internet.
+Explore graphics, physics and computational optics in 44 cells across eleven rows. Start in **22 · LiDAR Flight Planner**. Drop a pillar on the flight path, then switch to the onboard camera to see the returns and the new corridor. Compare the arm’s clipped grasp proposals in 21 with the hexapod’s fixed contacts in 23. Every experiment ships as one React TSX file.
 
-[Light gallery](docs/screenshots/01-light.png) · [Dark gallery](docs/screenshots/02-dark.png) · [Prism injection](docs/screenshots/03-signal.png) · [IK slow motion](docs/screenshots/04-ik.png)
+[New engines · Light](docs/screenshots/05-wave-light.png) · [Dark](docs/screenshots/06-wave-dark.png) · [Cloth](docs/screenshots/07-cloth.png) · [Gait](docs/screenshots/09-gait.png) · [QA report](docs/QA.md)
 
-![A beam from the scanner crossing the prism’s modality rings](docs/screenshots/03-signal.png)
+![Dynamic obstacle and flight replanning](docs/screenshots/08-lidar.png)
 
 ## Run the gallery
 
@@ -21,7 +21,7 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The default language is Chinese. Choose **EN** for English. Press **/** to search, hover to interact, then select a title or its diagonal arrow. On the astrolabe and prism, drag to rotate and use Ctrl or ⌘ with the wheel to move through three zoom levels. Normal scrolling stays with the page.
 
-The lab has its own theme and playback controls, three presets, live parameter editing and a reset button. Four instruments accept validated JSON. The output panel provides current non-default JSX props, a syntax-highlighted source file, the install command and an integration prompt. The gallery pause switch leaves the lab available.
+The lab has its own theme and playback controls, three presets, live parameter editing and a reset button. Eight instruments accept validated JSON. The output panel provides current non-default JSX props, a syntax-highlighted source file, the install command and an integration prompt. The gallery pause switch leaves the lab available.
 
 ## Take one component
 
@@ -45,31 +45,48 @@ export function MotionStudy() {
 }
 ```
 
-Three.js capsules require `three` and `@types/three` (tested with 0.182). The other seven only import React. The three Three.js scenes require WebGL2 and show a message if unavailable. The wind tunnel tests its render targets, trying compact float textures, RGBA16F and packed RGBA8 in turn. Both the wind tunnel and the SDF crystal can fall back to lower-resolution CPU rendering. npm installation and the shadcn CLI may require a connection. The finished gallery and component rendering have no remote asset dependencies.
+The six Three.js components use `three` and `@types/three` (tested with 0.182). The other 17 import only React. Twelve scenes target WebGL2. Water and reaction diffusion probe floating-point targets and fall back to packed RGBA8. The wind tunnel and SDF crystal can also render on the CPU at reduced resolution. The other GPU scenes display a message if WebGL2 is unavailable. The built site runs on a local HTTP server without internet access.
+
+The acoustic terrain starts with a synthesizer. Its microphone button requests permission only after a click in the lab. Use a secure context or localhost. FFT processing stays local. Silence or a denied request falls back to synthesis. Pausing, hiding the tab or closing the lab stops the input tracks.
 
 ## Capsule matrix
 
 The display order below comes from `meta.order`. Directory prefixes are stable source identifiers. The paths link directly to the code you can copy.
 
-| # | Capsule | Cells | Engine | What to try |
-|---|---|---|---|---|
-| 01 | [Multimodal Astrolabe](src/capsules/01-omni-modal-astrolabe/OmniModalAstrolabe.tsx) | 2×2 | Three.js | Target a moving node on one of five inclined orbits. |
-| 02 | [Particle Cyclist](src/capsules/02-ik-particle-cyclist/IKParticleCyclist.tsx) | 2×1 | Canvas 2D | Scatter 6,338 sprites. Check the opposed cranks with IK guides. |
-| 03 | [Fluid Wind Tunnel](src/capsules/03-navier-stokes-fluid/NavierStokesFluid.tsx) | 1×1 | WebGL2 | Inject momentum into twin jets. Adjust vorticity confinement. |
-| 04 | [Liquid Glass Metrics](src/capsules/04-liquid-glass-metrics/LiquidGlassMetrics.tsx) | 1×1 | SVG + Canvas | Edit independent sample histories and send a spring-driven pulse. |
-| 05 | [Liquid Crystal](src/capsules/06-raymarched-metaballs/RaymarchedMetaballs.tsx) | 1×1 | WebGL2 | Pull an SDF bridge through reflected softboxes and vary dispersion. |
-| 06 | [Orbital Telemetry Globe](src/capsules/07-orbital-telemetry-globe/OrbitalTelemetryGlobe.tsx) | 1×1 | Three.js | Trace 14 animated routes across 4,608 land and ocean samples. |
-| 07 | [Spatial Clip Wipe](src/capsules/08-spatial-clip-wipe/SpatialClipWipe.tsx) | 2×1 | Canvas 2D | Drag the diagonal boundary across a shared wave mechanism. |
-| 08 | [Crystal Prism Injector](src/capsules/05-crystal-prism-injector/CrystalPrismInjector.tsx) | 2×2 | Three.js | Select a domain and enter a cloud of 192 instanced events. |
-| 09 | [Curl Noise Ocean](src/capsules/09-curl-noise-ocean/CurlNoiseOcean.tsx) | 2×1 | Canvas 2D | Reverse the pointer vortex and reveal the rotated gradient field. |
-| 10 | [FABRIK Arm & Verlet Silk](src/capsules/10-fabrik-verlet-tentacle/FabrikVerletTentacle.tsx) | 2×1 | Canvas 2D | Stop the arm abruptly to see six ribbons retain momentum. |
+| # | Capsule | Category | Cells | Renderer | What to try |
+|---|---|---|---|---|---|
+| 01 | [Multimodal Astrolabe](src/capsules/01-omni-modal-astrolabe/OmniModalAstrolabe.tsx) | Spatial data | 2×2 | Three.js | Target a moving node on one of five inclined orbits. |
+| 02 | [Particle Cyclist · 2-Bone IK](src/capsules/02-ik-particle-cyclist/IKParticleCyclist.tsx) | Kinematics | 2×1 | Canvas 2D | Scatter 6,338 sprites. Check the opposed cranks with IK guides. |
+| 03 | [Fluid Wind Tunnel](src/capsules/03-navier-stokes-fluid/NavierStokesFluid.tsx) | Fluids & fields | 1×1 | WebGL2 | Inject momentum into twin jets. Adjust vorticity confinement. |
+| 04 | [Liquid Glass Metrics](src/capsules/04-liquid-glass-metrics/LiquidGlassMetrics.tsx) | Optics | 1×1 | SVG + Canvas | Edit independent sample histories and send a spring-driven pulse. |
+| 05 | [Liquid Crystal](src/capsules/06-raymarched-metaballs/RaymarchedMetaballs.tsx) | Optics | 1×1 | WebGL2 | Pull an SDF bridge through reflected softboxes and vary dispersion. |
+| 06 | [Orbital Telemetry Globe](src/capsules/07-orbital-telemetry-globe/OrbitalTelemetryGlobe.tsx) | Spatial data | 1×1 | Three.js | Trace 14 animated routes across 4,608 land and ocean samples. |
+| 07 | [Spatial Clip Wipe](src/capsules/08-spatial-clip-wipe/SpatialClipWipe.tsx) | Transitions | 2×1 | Canvas 2D | Drag the diagonal boundary across a shared wave mechanism. |
+| 08 | [Crystal Prism Injector](src/capsules/05-crystal-prism-injector/CrystalPrismInjector.tsx) | Spatial data | 2×2 | Three.js | Select a domain and enter a cloud of 192 instanced events. |
+| 09 | [Curl Noise Ocean](src/capsules/09-curl-noise-ocean/CurlNoiseOcean.tsx) | Fluids & fields | 2×1 | Canvas 2D | Reverse the pointer vortex and reveal the rotated gradient field. |
+| 10 | [FABRIK Arm & Verlet Silk](src/capsules/10-fabrik-verlet-tentacle/FabrikVerletTentacle.tsx) | Kinematics | 2×1 | Canvas 2D | Stop the arm abruptly to see six ribbons retain momentum. |
+| 11 | [Photonic Stack Explorer](src/capsules/11-scroll-layer-exploder/ScrollLayerExploder.tsx) | Spatial data | 2×2 | Three.js | Separate a five-layer photonic stack to trace 32 pulse channels. Edit layer metrics as JSON. |
+| 12 | [Spatial Boids Swarm](src/capsules/12-spatial-boids-swarm/SpatialBoidsSwarm.tsx) | Kinematics | 2×1 | Canvas 2D | Steer 1,344 birds apart with a moving predator. A spatial hash indexes local neighbours. |
+| 13 | [Water Ripples & Caustics](src/capsules/13-water-ripples-caustics/WaterRipplesCaustics.tsx) | Fluids & fields | 1×1 | WebGL2 | Drag a V-shaped wake through a refracted grid. Follow the sun caustics on the floor. |
+| 14 | [Turing Coral](src/capsules/14-reaction-diffusion-turing/ReactionDiffusionTuring.tsx) | Fluids & fields | 1×1 | WebGL2 | Paint seeds and switch between three Gray–Scott regimes. Inspect the concentration relief. |
+| 15 | [Relativistic Gravity Lens](src/capsules/15-relativistic-gravity-lens/RelativisticGravityLens.tsx) | Optics | 1×1 | WebGL2 | Bend a star grid around a Schwarzschild lens. Drag to tilt the disk or change the radius. |
+| 16 | [Voronoi Crystal Shatter](src/capsules/16-voronoi-crystal-shatter/VoronoiCrystalShatter.tsx) | Kinematics | 1×1 | Canvas 2D | Strike the gem to generate a Voronoi fracture, then watch the pieces rewind and lock together. |
+| 17 | [Aerodynamic Verlet Cloth](src/capsules/17-aerodynamic-verlet-cloth/AerodynamicVerletCloth.tsx) | Kinematics | 2×1 | Canvas 2D | Pull a node of the 45×22 sheet. A turbulent wind field and anisotropic lighting reveal the folds. |
+| 18 | [Kinetic Point Cloud Morph](src/capsules/18-kinetic-pointcloud-morph/KineticPointcloudMorph.tsx) | Transitions | 2×1 | Canvas 2D | Set a list of words. Watch 5,600 spring particles disperse in curl noise and relock to glyphs. |
+| 19 | [Thin-Film Iridescence](src/capsules/19-thin-film-iridescence/ThinFilmIridescence.tsx) | Optics | 1×1 | WebGL2 | Tilt a microprism array and vary the film from 150 to 800 nm to explore interference. |
+| 20 | [Fourier Terrain](src/capsules/20-fft-acoustic-terrain/FftAcousticTerrain.tsx) | Spatial data | 1×1 | Three.js | Orbit 48 spectrum ribbons. Choose synthetic harmonics or opt in to local microphone FFT. |
+| 21 | [VLA Affordance & Guardrails](src/capsules/21-embodied-vla-affordance/EmbodiedVlaAffordance.tsx) | Spatial data | 2×1 | Canvas 2D | Move an obstacle across 12 sampled grasp trajectories. Inspect clipped branches and the selected path. |
+| 22 | [LiDAR Flight Planner](src/capsules/22-uav-lidar-esdf-planner/UavLidarEsdfPlanner.tsx) | Spatial data | 2×2 | Three.js | Drop a pillar and switch to the onboard camera. Follow LiDAR returns, octree voxels, the ESDF and the replanned cubic B-spline. |
+| 23 | [Adaptive Hexapod Gait](src/capsules/23-procedural-hexapod-gait/ProceduralHexapodGait.tsx) | Kinematics | 2×1 | Canvas 2D | Guide six legs over simplex terrain. Check planted feet, contact planes and alternating tripods at 0.2×. |
 
-Sample metrics and telemetry are synthetic. Coastlines are approximate. The simulations are visual and educational models.
+The arm uses a procedural stochastic policy. The flight planner uses simulated geometry, ray intersections and analytic signed distances. Hexapod torque labels estimate normalized lever arms under unit load. These are visual teaching models.
+
+Built-in sample data is synthetic. Components report measured frame rates and scene sizes at runtime. Coastlines are approximate.
 
 ## Architecture
 
-- [Capsules](src/capsules) own their render loops, resources, controls and input handling. [The registry](src/capsules/index.ts) pairs each metadata module with a component and lazy Vite `?raw` import. The lab and distribution script share [prop descriptions and JSX generation](src/capsules/integration.ts).
-- [The scheduler](src/scheduler) observes all frames and allocates up to six concurrent GPU slots in the gallery, prioritizing pointer focus. The active card and lab follow display refresh with DPR capped at 2. Ambient cards target 30 FPS and DPR ≤ 1.25. Offscreen or covered cards stop their loops. The scheduler captures a WebP before a GPU component unmounts and releases its context, then briefly overlays that image on remount. GPU simulations restart from procedural initial conditions. Dormant 2D canvases preserve their buffers. Global pause and background tab visibility freeze integration.
+- [Capsules](src/capsules) own their render loops, resources, controls and input handling. [The registry](src/capsules/index.ts) pairs each metadata module with a React.lazy runtime and a separate Vite `?raw` import. The lab and distribution script share [prop descriptions and JSX generation](src/capsules/integration.ts).
+- [The scheduler](src/scheduler) observes all frames and limits the wall to six live WebGL contexts. The lab is exclusive. Hover wins, then distance to the viewport centre, then recency of use. During a fast fling, incoming tiles can reuse local WebP frames while expensive mounts wait for scrolling to settle. Hover bypasses this delay. The active card and lab follow display refresh with DPR capped at 2. Ambient cards target 30 FPS and DPR ≤ 1.25. Offscreen or covered cards stop their loops. The scheduler captures a WebP before a GPU component unmounts and releases its context, then briefly overlays that image on remount. GPU simulations restart from procedural initial conditions. Dormant 2D canvases preserve their buffers. Global pause and background tab visibility freeze integration.
 - [The site](src/site) uses Tailwind CSS, Lucide and React, with a four-column dense grid from 1280 px, two columns on smaller screens and one on phones. A frame reports FPS and a scale metric at half-second intervals. The lab is isolated from the gallery budget.
 - **Light Optical** uses high-chroma alpha compositing, reflected highlights and subtractive ink on ice blue. **Dark Glow** uses additive highlights, neon edges and emissive fields. The lab can switch without changing the gallery. Standalone transparent instruments can inherit a custom surface through the CSS variable `--optic-surface`.
 
@@ -90,6 +107,19 @@ For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and 
 
 ## Verification
 
-`npm test` samples the real crank, link and ribbon solvers. For browser verification, install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to a local executable, then run `npm run qa`, `npm run qa:recovery` and `npm run qa:fallbacks` after the build. Each suite starts a local server. The recovery suite checks the gallery through 20 lab cycles. The fallback suite simulates missing GPU capabilities. Set `CAPTURE=1` to save screenshots and optionally set `QA_DIR` (default `.qa`). See [the verification report](docs/QA.md) for measured results and limitations.
+Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth, rollout clipping and tripod contacts. Install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to an existing executable. After building, run the browser suites below.
 
-[Contribute a two-file capsule](CONTRIBUTING.md) · [MIT license](LICENSE)
+~~~sh
+npm test
+npm run qa
+npm run qa:guard
+npm run qa:scroll
+npm run qa:recovery
+npm run qa:fallbacks
+npm run qa:optics
+npm run qa:spatial
+~~~
+
+Set `CAPTURE=1` for screenshots and `QA_DIR` for the output directory (default `.qa`). After visual changes, run `npm run build:previews` and build again to update fast-scroll and cold-start WebPs. See [Contributing](CONTRIBUTING.md).
+
+[MIT](LICENSE)

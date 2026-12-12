@@ -5,7 +5,7 @@ import { run } from './browser.mjs'
 // would be offscreen on a shorter monitor. Retain each set of old contexts only
 // until disposal has been verified.
 await run(async (page) => {
-  await page.setViewportSize({ width: 1440, height: 1920 })
+  await page.setViewportSize({ width: 1440, height: 1830 })
   await page.mouse.move(3, 3)
   const cdp = await page.context().newCDPSession(page)
   async function memory() {
@@ -18,7 +18,7 @@ await run(async (page) => {
     await page.waitForFunction(
       () =>
         document.querySelectorAll('.card[data-gpu=true][data-ready=true] canvas').length === 5 &&
-        !document.querySelector('.card .snapshot'),
+        !document.querySelector('.card:not([data-state=hibernated]) .snapshot'),
     )
   }
   await ready()
@@ -78,8 +78,8 @@ await run(async (page) => {
       .click()
     await page.waitForFunction(
       () =>
-        document.querySelectorAll('.card[data-state=hibernated]').length === 10 &&
-        document.querySelectorAll('.card[data-gpu=true] .snapshot').length === 5 &&
+        document.querySelectorAll('.card[data-state=hibernated]').length === 23 &&
+        document.querySelectorAll('.card[data-gpu=true] .snapshot[src^="data:"]').length >= 5 &&
         document.querySelector('.stage canvas') &&
         window.retiring.every((context) => context.isContextLost()),
     )
@@ -105,6 +105,10 @@ await run(async (page) => {
       await page.mouse.click(2, 2)
       await memory()
       await page.waitForTimeout(220)
+      // Asynchronous canvas encodes can still hold FileReader listeners for a
+      // few frames after the visual handoff. Wait for outstanding readers to
+      // drain before sampling browser-managed heaps.
+      await page.waitForTimeout(350)
       const stats = await memory()
       const retained = await page.evaluate(() => window.retired.filter((ref) => ref.deref()).length)
       readings.push({ round: n + 1, ...stats, retained })
@@ -168,5 +172,5 @@ await run(async (page) => {
       assert.deepEqual(overflow, [], lang + ' at ' + width + ' px: ' + overflow.join(', '))
     }
   }
-  console.log('All ten frames fit in both languages at six viewport widths.')
+  console.log('All 23 frames fit in both languages at six viewport widths.')
 })
