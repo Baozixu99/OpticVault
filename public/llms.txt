@@ -21,3 +21,7 @@
 - [CrystalPrismInjector](https://baozixu99.github.io/OpticVault/r/crystal-prism-injector.json): Three.js · Inject a signal into any of eight domains and inspect their interlinked event clouds.
 - [CurlNoiseOcean](https://baozixu99.github.io/OpticVault/r/curl-noise-ocean.json): Canvas 2D · Thousands of threads reveal a continuous current. Reverse the pointer vortex and watch neighboring streamlines bend around it.
 - [FabrikVerletTentacle](https://baozixu99.github.io/OpticVault/r/fabrik-verlet-tentacle.json): Canvas 2D · An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.
+- [ScrollLayerExploder](https://baozixu99.github.io/OpticVault/r/scroll-layer-exploder.json): Three.js · Scrub through a five-layer compute module and trace optical pulses from the lens array to the silicon base.
+- [SpatialBoidsSwarm](https://baozixu99.github.io/OpticVault/r/spatial-boids-swarm.json): Canvas 2D · A flock of 1,344 birds divides and regroups in three dimensions.
+- [WaterRipplesCaustics](https://baozixu99.github.io/OpticVault/r/water-ripples-caustics.json): WebGL2 · Ripples bend the engraved grid and focus sunlight into shifting threads.
+- [ReactionDiffusionTuring](https://baozixu99.github.io/OpticVault/r/reaction-diffusion-turing.json): WebGL2 · Two reagents beneath the glaze form splitting spots and branching ridges.

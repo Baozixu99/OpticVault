@@ -184,6 +184,78 @@
       "categories": [
         "physics"
       ]
+    },
+    {
+      "name": "scroll-layer-exploder",
+      "type": "registry:component",
+      "title": "Photonic Stack Explorer",
+      "description": "Scrub through a five-layer compute module and trace optical pulses from the lens array to the silicon base.",
+      "dependencies": [
+        "three@^0.182.0"
+      ],
+      "devDependencies": [
+        "@types/three@^0.182.0"
+      ],
+      "files": [
+        {
+          "path": "components/optic-vault/ScrollLayerExploder.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
+    },
+    {
+      "name": "spatial-boids-swarm",
+      "type": "registry:component",
+      "title": "Spatial Boids Swarm",
+      "description": "A flock of 1,344 birds divides and regroups in three dimensions.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/SpatialBoidsSwarm.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "physics"
+      ]
+    },
+    {
+      "name": "water-ripples-caustics",
+      "type": "registry:component",
+      "title": "Water Ripples & Caustics",
+      "description": "Ripples bend the engraved grid and focus sunlight into shifting threads.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/WaterRipplesCaustics.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
+    },
+    {
+      "name": "reaction-diffusion-turing",
+      "type": "registry:component",
+      "title": "Turing Coral",
+      "description": "Two reagents beneath the glaze form splitting spots and branching ridges.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/ReactionDiffusionTuring.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
     }
   ]
 }
