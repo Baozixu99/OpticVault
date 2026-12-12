@@ -1,0 +1,505 @@
+'use client'
+import { useLayoutEffect, useRef } from 'react'
+import * as THREE from 'three'
+
+export type ModalityEvent = { label:string; track:'audio'|'video'|'spatial'|'text'|'agent'; strength:number }
+export type OmniModalAstrolabeProps = {
+  theme?:'light'|'dark'
+  runState?:'active'|'ambient'|'paused'
+  lang?:'zh'|'en'
+  timeScale?:number
+  maxDpr?:number
+  onTelemetry?:(stats:{fps:number;metric:string})=>void
+  data?:ModalityEvent[]
+  action?:number
+  zoom?:number
+  onZoomChange?:(level:number)=>void
+  spin?:number
+  amplitude?:number
+  facets?:number
+  coreColor?:string
+}
+const defaults:ModalityEvent[] = [{"label":"Vox 01","track":"audio","strength":0.9},{"label":"Frame 02","track":"video","strength":0.91},{"label":"Pose 03","track":"spatial","strength":0.84},{"label":"Token 04","track":"text","strength":0.82},{"label":"Agent 05","track":"agent","strength":0.97},{"label":"Wave 06","track":"audio","strength":0.56},{"label":"Frame 07","track":"video","strength":0.7},{"label":"Map 08","track":"spatial","strength":0.54},{"label":"OCR 09","track":"text","strength":0.65},{"label":"Agent 10","track":"agent","strength":0.72}]
+
+export default function OmniModalAstrolabe(props:OmniModalAstrolabeProps={}){
+  const container = useRef<HTMLDivElement>(null)
+  const tooltip = useRef<HTMLDivElement>(null)
+  const input = useRef(props)
+  const refresh = useRef<() => void>(() => {})
+  useLayoutEffect(() => { input.current = props; refresh.current() })
+
+  useLayoutEffect(() => {
+    const host = container.current!
+    const tip = tooltip.current!
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
+    const canvas = renderer.domElement
+    Object.assign(canvas.style, { display:'block', width:'100%', height:'100%', cursor:'grab', touchAction:'pan-y' })
+    host.prepend(canvas)
+    const scene = new THREE.Scene()
+    const rig = new THREE.Group()
+    scene.add(rig)
+    const camera = new THREE.PerspectiveCamera(30, 1, .025, 70)
+    const tau = Math.PI * 2
+    const clamp = THREE.MathUtils.clamp
+    const V = THREE.Vector3
+    const time = { value: 0 }
+    const dark = { value: 0 }
+    const scale = { value: 1 }
+    const blend = new Set<THREE.Material>()
+    function shade(vertexShader:string, fragmentShader:string, extra:Record<string,THREE.IUniform>={}) {
+      const material = new THREE.ShaderMaterial({
+        transparent:true, side:THREE.DoubleSide, depthWrite:false,
+        uniforms:{ time, dark, scale, ...extra }, vertexShader, fragmentShader
+      })
+      material.forceSinglePass = true
+      blend.add(material)
+      return material
+    }
+    // Point diameters are in world units, scaled by focal length for correct perspective.
+    function points(parent:THREE.Object3D, count:number, fragmentShader:string, order:number) {
+      const geo = new THREE.BufferGeometry()
+      const xyz = new THREE.BufferAttribute(new Float32Array(count*3),3)
+      const tint = new THREE.BufferAttribute(new Float32Array(count*3),3)
+      const diameter = new THREE.BufferAttribute(new Float32Array(count),1)
+      geo.setAttribute('position',xyz)
+      geo.setAttribute('tint',tint)
+      geo.setAttribute('diameter',diameter)
+      const cloud = new THREE.Points(geo,shade(`
+        uniform float scale;
+        attribute float diameter;
+        attribute vec3 tint;
+        varying vec3 ink;
+        void main(){
+          ink=tint;
+          vec4 mv=modelViewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*mv;
+          gl_PointSize=clamp(diameter*scale/max(.01,-mv.z),1.,300.);
+        }
+      `, 'uniform float dark; varying vec3 ink;\n'+fragmentShader))
+      cloud.frustumCulled=false
+      cloud.renderOrder=order
+      parent.add(cloud)
+      return { cloud, xyz, tint, diameter, update(){ xyz.needsUpdate=tint.needsUpdate=diameter.needsUpdate=true } }
+    }
+    const jewel = `
+      void main(){
+        vec2 p=gl_PointCoord*2.-1.;
+        float r=length(p);
+        if(r>1.)discard;
+        float d=clamp(3.7*r,0.,1.);
+        float surface=1.-smoothstep(.23,.285,r);
+        float glint=exp(-260.*dot(p+vec2(.075,.09),p+vec2(.075,.09)));
+        float halo=exp(-5.*r*r)*(.32+.34*dark);
+        vec3 color=ink*(1.07-.44*d+.57*dark-.64*p.y)+vec3(.14,.17,.23)*(1.-d)+glint;
+        color+=.62*smoothstep(.76,.98,d)*surface;
+        gl_FragColor=vec4(mix(ink,color,surface),max(surface,halo));
+      }
+    `
+    // Projection is shared by DOM callouts and picking, independent of device pixel ratio.
+    let width = 1, height = 1, dpr = 0
+    let px = -1000, py = -1000, drag = false, velocityX = 0, velocityY = 0
+    let action = props.action ?? 0
+    const projection = new V()
+    function project(v:THREE.Vector3){
+      projection.copy(v).project(camera)
+      return {x:(projection.x+1)*width/2, y:(1-projection.y)*height/2, z:projection.z}
+    }
+    let picked=-1
+    function focus(candidates:THREE.Vector3[], label:(i:number)=>string) {
+      let distance=18
+      picked=-1
+      if(!drag && px>=0 && input.current.runState!=='ambient'){
+        for(let i=0;i<candidates.length;i++) {
+          const {x,y,z}=project(candidates[i])
+          const d=Math.hypot(px-x,py-y)
+          if(Math.abs(z)<1 && d<distance){ distance=d; picked=i }
+        }
+      }
+      canvas.style.cursor=drag?'grabbing':picked>=0?'pointer':'grab'
+      tip.hidden=picked<0
+      if(picked>=0) {
+        const {x,y}=project(candidates[picked])
+        const text=label(picked)
+        if(tip.textContent!==text) tip.textContent=text
+        tip.style.transform='translate('+clamp(x+13,0,width-tip.offsetWidth-3)+'px,'+clamp(y-32,3,height-30)+'px)'
+      }
+    }
+    function rotate(x:number,y:number) {
+      rig.rotateOnWorldAxis(new V(0,1,0),x)
+      rig.rotateOnWorldAxis(new V(1,0,0),y)
+    }
+    let travel=0
+    function move(e:PointerEvent) {
+      if(input.current.runState==='paused') return
+      const rect=canvas.getBoundingClientRect()
+      const x=e.clientX-rect.left, y=e.clientY-rect.top
+      if(drag) {
+        const dx=x-px,dy=y-py
+        travel+=Math.hypot(dx,dy)
+        const ratio=4/Math.min(width,height)
+        rotate(dx*ratio,dy*ratio)
+        velocityX=clamp(dx*ratio*46,-6,6)
+        velocityY=clamp(dy*ratio*46,-6,6)
+      }
+      px=x;py=y
+    }
+    function down(e:PointerEvent) {
+      if(e.button!==0 || input.current.runState==='paused')return
+      move(e); drag=true; travel=velocityX=velocityY=0
+      canvas.setPointerCapture(e.pointerId)
+    }
+    function up(e:PointerEvent) {
+      if(drag && e.type==='pointerup' && travel<5) fire(picked)
+      drag=false
+    }
+    function leave() { px=py=-1000; tip.hidden=true }
+    const events={ pointermove:move,pointerdown:down,pointerup:up,pointercancel:up,pointerleave:leave }
+    for(const [key,fn] of Object.entries(events)) canvas.addEventListener(key,fn as EventListener)
+    let target=props.zoom??1, level=target, lastZoom=target, lastWheel=-Infinity
+    function wheel(e:WheelEvent){
+      if(!(e.ctrlKey||e.metaKey)||e.deltaY===0)return
+      e.preventDefault()
+      if(e.timeStamp-lastWheel<180 || input.current.runState==='paused')return
+      lastWheel=e.timeStamp
+      target=clamp(target-Math.sign(e.deltaY),1,3)
+      input.current.onZoomChange?.(target)
+    }
+    canvas.addEventListener('wheel',wheel,{passive:false})
+    const ink=(hex:string)=>new THREE.Color().setStyle(hex,THREE.LinearSRGBColorSpace)
+    const tones=['#00aca4','#175cff','#7938ef','#029bdc','#fa6324','#e23386','#4354e5','#00bd78'].map(ink)
+    const luminous=['#13e5c3','#4293ff','#af68ff','#2ccafa','#ff7927','#fa4293','#808aff','#36ef8a'].map(ink)
+    // A polar strip per modality. Analytic coverage keeps divisions sharp at every tilt.
+    const wave={value:1}
+    function orbit(parent:THREE.Object3D, index:number, radius:number) {
+      const geometry=new THREE.PlaneGeometry(tau,.48,384,1)
+      const material=shade(`
+        uniform float time,kind,radius,wave;
+        varying vec2 polar;
+        void main() {
+          float a=position.x;
+          float r=radius+position.y;
+          float h=kind<.5?wave*.12*sin(32.*a-4.*time)*(.55+.45*sin(7.*a+time)):0.;
+          polar=vec2(a,position.y);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(cos(a)*r,sin(a)*r,h,1.);
+        }
+      `,`
+        uniform float time,kind,dark,wave;
+        uniform vec3 hue;
+        varying vec2 polar;
+        float stroke(float d,float size) {
+          float w=max(fwidth(d)*.65,.0001);
+          return 1.-smoothstep(size-w,size+w,abs(d));
+        }
+        void main() {
+          float a=polar.x, r=polar.y, u=a/6.2831853;
+          float energy=.52+.48*cos(4.*a-time*1.7);
+          float beam=pow(energy,18.);
+          float alpha=stroke(r,.0075)*(.63+.36*beam);
+          vec3 col=hue;
+          if(kind<.5) {
+            float y=wave*.132*sin(36.*a-time*5.)*(.52+.48*cos(6.*a+2.*time));
+            alpha=alpha*.55+stroke(r-y,.010)+stroke(r+y*.68,.006)*.55;
+            alpha+=.14*step(abs(r),abs(y));
+          }else if(kind<1.5){
+            float seam=abs(r)-.061;
+            float x=abs(fract(u*108.)-.5);
+            alpha=.86*stroke(seam,.008)+step(x,.09)*step(seam,0.)*.78;
+            alpha+=(.09+.55*beam)*step(seam,0.);
+          }else if(kind<2.5){
+            float ticks=abs(fract(u*144.+.5)-.5);
+            float len=abs(fract(u*12.+.5)-.5)<.035?.112:.058;
+            alpha+=step(ticks,.083)*step(abs(r),len)*.75+.45*stroke(r+.035,.005);
+          }else if(kind<3.5){
+            float d=length(vec2((fract(128.*u-.7*time)-.5)*.119,r));
+            alpha=alpha*.29+stroke(d,.018+.016*beam);
+            alpha+=.7*stroke(length(vec2((fract(99.*u+.28*time)-.5)*.162,r+.067)),.012);
+          }else{
+            col=mix(hue,vec3(1.,.09,.41),smoothstep(-.7,.7,cos(3.*a)));
+            float gate=step(.048,fract(u*7.+.44));
+            float len=abs(fract(44.*u+.5)-.5)<.09?.129:.068;
+            float tick=step(abs(fract(u*220.+.5)-.5),.105);
+            alpha=alpha*.66+step(abs(r+.068),.017)*gate+.82*tick*step(0.,r)*step(r,len);
+            alpha+=.43*stroke(r+.11,.005);
+          }
+          alpha+=exp(-r*r*116.)*(.05+.17*beam+.12*dark);
+          gl_FragColor=vec4(col*(1.+.5*beam),min(1.,alpha));
+        }
+      `,{radius:{value:radius},kind:{value:index},hue:{value:tones[index]},wave})
+      const mesh=new THREE.Mesh(geometry,material)
+      mesh.frustumCulled=false
+      parent.add(mesh)
+      return mesh
+    }
+    // Facets sample a procedural studio. Refracted rays and reflected window lights
+    // are evaluated separately on each face so the volume remains visible in motion.
+    const core=new THREE.Group()
+    rig.add(core)
+    const focusColor={value:ink('#346bff')}, density={value:.67}
+    const glass=shade(`
+      varying vec3 p,n;
+      void main(){
+        vec4 v=modelViewMatrix*vec4(position,1.);
+        p=v.xyz; n=normalMatrix*normal;
+        gl_Position=projectionMatrix*v;
+      }
+    `,`
+      varying vec3 p,n;
+      uniform vec3 tint;
+      uniform float density,dark;
+      void main(){
+        vec3 v=normalize(p), N=faceforward(normalize(n),v,n);
+        vec3 reflected=reflect(v,N), beam=refract(v,N,.682);
+        float f=pow(1.-max(0.,dot(-v,N)),2.);
+        float windowLight=pow(max(0.,dot(reflected,normalize(vec3(-.5,1.,.45)))),5.);
+        float band=.5+.5*sin(7.2*beam.y-3.*beam.x+N.z*2.8);
+        float sky=.5+.5*N.y;
+        vec3 bounce=mix(vec3(.54,.18,1.),vec3(.09,.86,1.),sky);
+        vec3 c=mix(tint,bounce,.76*band);
+        c=mix(c,vec3(.88,.99,1.),.63*sky*band+windowLight);
+        c=mix(c,vec3(.015,.06,.35),f*(1.-dark));
+        c+=dark*f*tint+vec3(.08,.085,.17)*sin(beam.x*34.+beam.y*19.);
+        gl_FragColor=vec4(c,density*(.43+.45*f+.28*windowLight)*mix(1.,.58,dark));
+      }
+    `,{tint:focusColor,density})
+    glass.forceSinglePass=false
+    const solid=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1),glass)
+    solid.renderOrder=3
+    core.add(solid)
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(solid.geometry),new THREE.LineBasicMaterial({color:0xf2ffff,transparent:true,depthWrite:false}))
+    edges.renderOrder=4;core.add(edges);blend.add(edges.material)
+    const radiance=new THREE.Mesh(new THREE.PlaneGeometry(6,6),shade(`
+      varying vec2 uvPos;
+      void main(){uvPos=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,`
+      varying vec2 uvPos;
+      uniform vec3 tint;
+      uniform float dark, density;
+      void main(){
+        float d=length(uvPos);
+        vec3 c=mix(tint,vec3(.12,.83,1.),.5+uvPos.y);
+        gl_FragColor=vec4(c,density*(.5+.27*dark)*exp(-32.*d*d));
+      }
+    `,{tint:focusColor,density}))
+    radiance.renderOrder=-2
+    scene.add(radiance)
+    let coreStyle=''
+    function updateCore(style:string,opacity:number){
+      if(coreStyle!==style){coreStyle=style;focusColor.value=ink(style)}
+      density.value=opacity
+      edges.material.opacity=Math.min(1,opacity*(dark.value ? .7 : 1.35))
+      solid.visible=edges.visible=opacity>.004
+    }
+    // The moving endpoint is sampled every frame, including during inertial drags.
+    const trail=points(scene,96,jewel,8)
+    const ripples=Array.from({length:3},(_,i)=>{
+      const halo=new THREE.Mesh(new THREE.RingGeometry(.96,1,96),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}))
+      halo.renderOrder=9+i
+      scene.add(halo)
+      blend.add(halo.material)
+      return halo
+    })
+    const ray=new THREE.QuadraticBezierCurve3()
+    const waypoint=new V()
+    function flash(origin:THREE.Vector3,destination:THREE.Vector3,color:THREE.Color,age:number,bend:number) {
+      const progress=age/.97
+      trail.cloud.visible=progress<1.84
+      if(trail.cloud.visible){
+        ray.v0.copy(origin)
+        ray.v1.lerpVectors(origin,destination,.5)
+        ray.v1.y+=bend; ray.v1.z+=bend*.45
+        ray.v2.copy(destination)
+        for(let i=0;i<96;i++){
+          const fraction=i/96
+          const t=progress-.82*fraction
+          ray.getPoint(clamp(t,0,1),waypoint)
+          const wobble=.045*fraction
+          trail.xyz.setXYZ(i,waypoint.x+Math.sin(i*21+age*9)*wobble,waypoint.y+Math.cos(i*14+age*11)*wobble,waypoint.z)
+          trail.diameter.setX(i,t<0||t>1?0:i===0?.49:.205*(1-fraction))
+          trail.tint.setXYZ(i,color.r,color.g,color.b)
+        }
+        trail.update()
+      }
+      ripples.forEach((halo,index)=>{
+        const life=(age-.97-index*.18)/.96
+        halo.visible=life>0&&life<1
+        if(halo.visible){
+          halo.position.copy(destination)
+          halo.material.color.copy(color).convertSRGBToLinear()
+          halo.material.opacity=.94*(1-life)
+          halo.scale.setScalar(.095+.68*Math.sqrt(life))
+          halo.rotation.set(index*.46,-index*.36,0)
+        }
+      })
+    }
+    function lens(p:{zoom?:number},dt:number) {
+      if(lastZoom!==(p.zoom??1))target=lastZoom=p.zoom??1
+      level+=((clamp(target,1,3))-level)*(1-Math.exp(-6*dt))
+      const close=THREE.MathUtils.smoothstep(level,2,3)
+      const half=3.17-1.49*Math.min(1,level-1)-.79*close
+      camera.position.z=14.1-7.85*Math.min(1,level-1)-5.18*close
+      camera.fov=2*Math.atan(half/(camera.position.z*Math.min(camera.aspect,1)))*180/Math.PI
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      scale.value=dpr*height*camera.projectionMatrix.elements[5]/2
+      return close
+    }
+    const data=props.data?.length?props.data:defaults
+    const radii=[1.51,1.89,2.21,2.51,2.93]
+    const speeds=[.19,-.12,.14,.115,-.08]
+    const rings=radii.map((r,i)=>{
+      const mount=new THREE.Group()
+      mount.rotation.set([.58,.74,1.17,.94,.79][i],0,[-.57,1.16,-.97,-.43,.37][i],'ZXY')
+      rig.add(mount)
+      orbit(mount,i,r)
+      return mount
+    })
+    const bodies=data.map((event,i)=>{
+      const track=Math.max(0,['audio','video','spatial','text','agent'].indexOf(event.track))
+      const local=new V()
+      const world=new V()
+      const phase=i*2.002+[.78,1.04,.51,-.48,.62][track]
+      return {track,local,world,phase}
+    })
+    const positions=bodies.map(b=>b.world)
+    const nodes=points(scene,data.length,jewel,5)
+    const satellites=Array.from({length:7},(_,i)=>{
+      const octa=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.OctahedronGeometry(.096)),new THREE.LineBasicMaterial({color:0x8742ed,transparent:true,opacity:.94}))
+      octa.renderOrder=4
+      rings[2].add(octa)
+      blend.add(octa.material)
+      const a=i*tau/7
+      octa.position.set(Math.cos(a)*radii[2],Math.sin(a)*radii[2],0)
+      return octa
+    })
+    // Each hotspot has its own elliptic swarm and a link into an adjacent domain.
+    const clusters=points(core,5*48,jewel,2)
+    const anchors=tones.slice(0,5).map((_,i)=>new V(.48*Math.cos(2.4*i),.48*Math.sin(2.4*i),.2*Math.cos(i*4)))
+    const wires=new THREE.Line(new THREE.BufferGeometry().setFromPoints([...anchors,anchors[0]]),new THREE.LineBasicMaterial({color:0x369aff,transparent:true,opacity:.6}))
+    core.add(wires);blend.add(wires.material)
+    for(let i=0;i<240;i++){
+      const k=Math.floor(i/48),v=anchors[k],tint=tones[k],j=i%48
+      const radius=j? .08+.23*(j/48):0
+      clusters.xyz.setXYZ(i,v.x+radius*Math.cos(j*2.4),v.y+radius*Math.sin(j*2.4),v.z+radius*Math.sin(j*.62))
+      clusters.tint.setXYZ(i,tint.r,tint.g,tint.b)
+      clusters.diameter.setX(i,j? .047+.052*Math.cos(j)**2:.58)
+    }
+    clusters.update()
+    const stars=points(rig,768,jewel,1)
+    for(let i=0;i<768;i++){
+      const k=i%5, a=i*2.399+.5*Math.sin(i*1.158), r=radii[k]+.035+.24*Math.sin(i*82.70431+i*i*.83)
+      const v=new V(r*Math.cos(a),r*Math.sin(a),.064*Math.sin(i*21)).applyQuaternion(rings[k].quaternion)
+      stars.xyz.setXYZ(i,v.x,v.y,v.z)
+      stars.tint.setXYZ(i,tones[k].r,tones[k].g,tones[k].b)
+      stars.diameter.setX(i,.037+.054*Math.sin(i)**6)
+    }
+    stars.update()
+    let selected=0, triggered=-20
+    function fire(index:number){
+      selected=index>=0?index:(selected+1)%data.length
+      triggered=time.value
+    }
+    const origin=new V()
+    function draw(p:OmniModalAstrolabeProps,dt:number){
+      const close=lens(p,dt)
+      const t=time.value
+      const palette=dark.value?luminous:tones
+      updateCore(p.coreColor??'#346bff',(p.facets??.67)*(1-close))
+      core.rotation.set(.62+t*.24,.27+t*.35,.17+t*.07)
+      wave.value=p.amplitude??1
+      if(!drag)rig.rotateZ(dt*(p.spin??.055))
+      rings.forEach((group,i)=>{
+        group.rotation.y=.13*Math.sin(.35*t+i*2)
+        const band=group.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>
+        band.material.uniforms.hue.value=palette[i]
+      })
+      satellites.forEach((obj,i)=>obj.rotation.set(i+t*.7,i*.47+t*.65,i*1.13))
+      rig.updateMatrixWorld(true)
+      bodies.forEach(({track,local,world,phase},i)=>{
+        const a=phase+speeds[track]*t
+        const z=track===0?.12*wave.value*Math.sin(32*a-4*t)*(.55+.45*Math.sin(7*a+t)):0
+        local.set(radii[track]*Math.cos(a),radii[track]*Math.sin(a),z)
+        world.copy(local).applyMatrix4(rings[track].matrixWorld)
+        nodes.xyz.setXYZ(i,world.x,world.y,world.z)
+        const hue=palette[track]
+        nodes.tint.setXYZ(i,hue.r,hue.g,hue.b)
+        nodes.diameter.setX(i,(.36+.49*data[i].strength)*(1+.06*Math.sin(t*3+i))*(i===picked?1.35:1))
+      })
+      nodes.update()
+      focus(positions,i=>data[i].label+' · '+Math.round(data[i].strength*100)+'%')
+      flash(origin,bodies[selected].world,palette[bodies[selected].track],t-triggered,.78)
+    }
+    let previousState=props.runState
+    let last=0, sampled=0, frames=0, raf=0
+    function tick(now:number, force=false) {
+      raf=0
+      const p=input.current
+      const idle=p.runState==='ambient', paused=p.runState==='paused'
+      if(!paused)raf=requestAnimationFrame(tick)
+      const interval=idle?1000/30:0
+      if(!force && interval && now-last<interval-.8)return
+      const dt=paused || !last ? 0 : clamp((now-last)*.001,0,.07)*(p.timeScale??1)
+      last=now
+      time.value+=dt
+      const ratio=Math.min(window.devicePixelRatio,p.maxDpr??(idle?1.25:2))
+      if(dpr!==ratio || width!==host.clientWidth || height!==host.clientHeight) {
+        width=Math.max(1,host.clientWidth);height=Math.max(1,host.clientHeight); dpr=ratio
+        renderer.setPixelRatio(dpr)
+        renderer.setSize(width,height,false)
+        camera.aspect=width/height
+      }
+      dark.value=p.theme==='dark'?1:0
+      const mode=dark.value?THREE.AdditiveBlending:THREE.NormalBlending
+      for(const material of blend)material.blending=mode
+      if(!drag){
+        rotate(velocityX*dt,velocityY*dt)
+        velocityX*=Math.exp(-4.3*dt)
+        velocityY*=Math.exp(-4.3*dt)
+      }
+      draw(p,dt)
+      if(action!==(p.action??0)){ action=p.action??0; fire(-1) }
+      renderer.render(scene,camera)
+      if(!sampled) sampled=now
+      frames++
+      if(now-sampled>=500){
+        p.onTelemetry?.({fps:Math.round(frames*1000/(now-sampled)), metric:data.length+' EVT · 5 ORB'})
+        frames=0; sampled=now
+      }
+    }
+    function resize() {
+      cancelAnimationFrame(raf)
+      last=0
+      tick(performance.now(),true)
+    }
+    refresh.current=()=>{
+      if(previousState!==input.current.runState){
+        if(previousState==='paused' || input.current.runState==='paused'){sampled=frames=0}
+        previousState=input.current.runState
+      }
+      if(input.current.runState==='paused' || !raf)resize()
+    }
+    const observer=new ResizeObserver(resize)
+    observer.observe(host)
+    resize()
+    return ()=>{
+      refresh.current=()=>{}
+      observer.disconnect()
+      cancelAnimationFrame(raf)
+      for(const [key,fn] of Object.entries(events)) canvas.removeEventListener(key,fn as EventListener)
+      canvas.removeEventListener('wheel',wheel)
+      scene.traverse(obj=>{
+        if(obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points){
+          obj.geometry.dispose()
+          const materials=Array.isArray(obj.material)?obj.material:[obj.material]
+          materials.forEach(m=>m.dispose())
+        }
+      })
+      renderer.dispose()
+      renderer.forceContextLoss()
+      canvas.remove()
+    }
+  },[props.data])
+  return <div ref={container} style={{position:'relative',width:'100%',height:'100%',overflow:'hidden'}}>
+    <div ref={tooltip} hidden style={{position:'absolute',top:0,left:0,zIndex:3,pointerEvents:'none',background:props.theme==='dark'?'#111e34ed':'#ffffffee',color:props.theme==='dark'?'#ecfaff':'#102952',padding:'6px 10px',borderRadius:8,boxShadow:'0 3px 16px rgba(20,67,150,.2)',font:'600 12px/1.4 system-ui',maxWidth:'94%'}}/>
+    
+  </div>
+}
