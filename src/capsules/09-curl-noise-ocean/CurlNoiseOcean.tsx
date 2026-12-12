@@ -1,0 +1,296 @@
+"use client"
+import { useLayoutEffect, useRef } from 'react'
+
+export type CurlNoiseOceanProps={
+  theme?:'light'|'dark'
+  runState?:'active'|'ambient'|'paused'
+  timeScale?:number
+  maxDpr?:number
+  lang?:'zh'|'en'
+  onTelemetry?:(stats:{fps:number;metric:string})=>void
+  turbulence?:number
+  drift?:number
+  trail?:number
+  polarity?:'clockwise'|'reverse'|'dipole'
+  vectorGrid?:boolean
+}
+
+const count=4800
+const cells=32
+
+function makeNoise(){
+  const gx=new Float32Array(256),gy=new Float32Array(256)
+  let seed=97
+  for(let i=0;i<256;i++){
+    seed=Math.imul(seed,1664525)+1013904223|0
+    gx[i]=Math.cos(seed)
+    gy[i]=Math.sin(seed)
+  }
+  const dot=(i:number,x:number,y:number)=>gx[i&255]*x+gy[i&255]*y
+  const fade=(u:number)=>u*u*u*(u*(u*6-15)+10)
+  return (x:number,y:number)=>{
+    const i=Math.floor(x),j=Math.floor(y)
+    const a=x-i,b=y-j,u=fade(a),v=fade(b)
+    const k=i*17+j*67
+    return (1-v)*((1-u)*dot(k,a,b)+u*dot(k+17,a-1,b))
+      +v*((1-u)*dot(k+67,a,b-1)+u*dot(k+84,a-1,b-1))
+  }
+}
+
+// A cubic Hermite curve with central differences at the knots.
+function spline(a:number,b:number,c:number,d:number,t:number){
+  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+}
+function derivative(a:number,b:number,c:number,d:number,t:number){
+  return .5*(c-a+2*t*(2*a-5*b+4*c-d)+3*t*t*(3*(b-c)+d-a))
+}
+
+function makeField(aspect:number){
+  const noise=makeNoise()
+  const stride=Math.ceil(aspect*cells)+6
+  const grid=new Float32Array(stride*(cells+6))
+  const value=(i:number,t:number)=>spline(grid[i],grid[i+1],grid[i+2],grid[i+3],t)
+  const slope=(i:number,t:number)=>derivative(grid[i],grid[i+1],grid[i+2],grid[i+3],t)
+  const pointer={x:0,y:0,strength:0}
+  const velocity={x:0,y:0}
+  function step(t:number,props:CurlNoiseOceanProps){
+    const {drift=.21,turbulence=1,polarity='clockwise'}=props
+    const a=aspect*.3+.17*Math.sin(t*.24), b=.51+.1*Math.cos(t*.38)
+    const c=aspect*.71+.1*Math.cos(t*.38), d=.47+.17*Math.sin(t*.44)
+    for(let i=0;i<grid.length;i++){
+      const x=(i%stride-2)/cells, y=(Math.floor(i/stride)-2)/cells
+      const n=.116*noise(1.7*x-t*.14,1.7*y+t*.09)
+        +.035*noise(3.9*x+3+t*.19,3.9*y+8)
+        +.009*noise(8.2*x-t*.29,8.2*y-3+t*.17)
+      const gyres=.216*Math.exp(-10*((x-a)**2+(y-b)**2))-.168*Math.exp(-14*((x-c)**2+(y-d)**2))
+      const u=x-pointer.x,v=y-pointer.y
+      const force=polarity==='dipole'?9*u:polarity==='reverse'?-1:1
+      const cursor=.255*force*pointer.strength*Math.exp(-22*(u*u+v*v))
+      grid[i]=drift*y+turbulence*(n+gyres)+cursor
+    }
+  }
+  // Differentiate the same bicubic stream function in both directions, rather
+  // than interpolating velocity samples independently. Mixed derivatives cancel.
+  function sample(x:number,y:number){
+    const xx=Math.min(aspect,Math.max(0,x))*cells,yy=Math.min(1,Math.max(0,y))*cells
+    const i=Math.floor(xx),j=Math.floor(yy)
+    const s=xx-i,t=yy-j
+    const p=i+1+(j+1)*stride,q=p+stride,r=q+stride,k=r+stride
+    velocity.x=cells*derivative(value(p,s),value(q,s),value(r,s),value(k,s),t)
+    velocity.y=-cells*spline(slope(p,s),slope(q,s),slope(r,s),slope(k,s),t)
+    return velocity
+  }
+  return {step,sample,pointer}
+}
+
+function palette(dark:boolean){
+  const absorption=[[3.5,.51,.31],[3.3,.79,.13],[2.3,1.25,.02],[2.1,1.65,.03],[1.65,2,.02],[.98,2.22,.05],[.74,2.76,.26],[.23,1.81,.52]]
+  const neon=['#27e8b3','#51e4ff','#259eff','#347aff','#766fff','#996aff','#dc67ff','#ff58b8']
+  return absorption.map((coeff,i)=>{
+    const color=dark?neon[i]:'rgb('+coeff.map(n=>Math.round(255*Math.exp(-n))).join(',')+')'
+    const sprite=document.createElement('canvas')
+    sprite.width=sprite.height=24
+    const pen=sprite.getContext('2d')!
+    const glow=pen.createRadialGradient(12,12,0,12,12,12)
+    glow.addColorStop(0,dark?'white':color)
+    glow.addColorStop(.26,color)
+    glow.addColorStop(1,'transparent')
+    pen.fillStyle=glow
+    pen.fillRect(0,0,24,24)
+    return {color,sprite}
+  })
+}
+
+function createOcean(canvas:HTMLCanvasElement,dark:boolean){
+  const ctx=canvas.getContext('2d')!
+  const layer=document.createElement('canvas')
+  layer.width=canvas.width
+  layer.height=canvas.height
+  const lines=layer.getContext('2d')!
+  const w=canvas.width,h=canvas.height,aspect=w/h
+  const field=makeField(aspect)
+  const colors=palette(dark)
+  const background=dark?'#0c1424':'#f6faff'
+  const unit=Math.max(1,h/390)
+  lines.fillStyle=background
+  lines.fillRect(0,0,w,h)
+  let seed=815
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
+  function spawn(first:boolean){
+    let y=random()
+    let x=random()*aspect
+    if(!first&&random()<.39){
+      // Seed incoming boundary flux without concentrating particles at a fixed inlet.
+      for(let attempt=0;attempt<4;attempt++){
+        const a=random(), b=random()
+        const u=a<.43?0:a<.52?aspect:b*aspect
+        const v=a<.52?b:a<.76?0:1
+        const velocity=field.sample(u,v)
+        const flux=a<.43?velocity.x:a<.52?-velocity.x:a<.76?velocity.y:-velocity.y
+        if(flux>random()*.82){x=u;y=v;break}
+      }
+    }
+    const life=2.8+random()*5
+    const hue=Math.min(7,Math.floor(6.8*y+random()*1.35))
+    return {
+      x,y,
+      age:first?random()*life:0,life,hue,
+      size:random()>.8?1.25:.74
+    }
+  }
+  const dots=Array.from({length:count},()=>spawn(true))
+  const paths=Array.from({length:32},()=>new Path2D())
+  const drawArrows=()=>{
+    const spacing=h/9
+    ctx.lineWidth=1.15*unit
+    ctx.lineJoin='round'
+    ctx.strokeStyle=dark?'#dcfaff':'#14376b'
+    ctx.globalAlpha=.85
+    ctx.beginPath()
+    for(let y=spacing*.5;y<h;y+=spacing){
+      for(let x=spacing*.5;x<w;x+=spacing){
+        const v=field.sample(x/h,y/h)
+        const speed=Math.hypot(v.x,v.y)
+        const scale=spacing*.85/(.45+speed)
+        const dx=v.x*scale,dy=v.y*scale
+        const a=x+.5*dx,b=y+.5*dy
+        ctx.moveTo(x-.5*dx,y-.5*dy)
+        ctx.lineTo(a,b)
+        ctx.moveTo(a-.27*dx+.18*dy,b-.27*dy-.18*dx)
+        ctx.lineTo(a,b)
+        ctx.lineTo(a-.27*dx-.18*dy,b-.27*dy+.18*dx)
+      }
+    }
+    ctx.stroke()
+    ctx.globalAlpha=1
+  }
+  function paint(options:CurlNoiseOceanProps,dt:number){
+    lines.globalCompositeOperation='source-over'
+    lines.globalAlpha=1-Math.exp(-dt/Math.max(.04,options.trail??.54))
+    lines.fillStyle=background
+    lines.fillRect(0,0,w,h)
+    if(dark)lines.globalCompositeOperation='lighter'
+    for(let i=0;i<paths.length;i++)paths[i]=new Path2D()
+    for(let i=0;i<count;i++){
+      const dot=dots[i]
+      dot.age+=dt
+      const x=dot.x,y=dot.y
+      const initial=field.sample(x,y)
+      const mid=field.sample(x+initial.x*dt*.5,y+initial.y*dt*.5)
+      dot.x+=mid.x*dt
+      dot.y+=mid.y*dt
+      if(dot.age>=dot.life||dot.y<0||dot.y>1||dot.x>aspect||dot.x<0){
+        dots[i]=spawn(false)
+        continue
+      }
+      const opacity=Math.min(1,dot.age*1.75,(dot.life-dot.age)*1.75)
+      const bucket=Math.min(3,Math.floor(4*opacity*dot.size))
+      const path=paths[dot.hue+bucket*8]
+      path.moveTo(x*h,y*h)
+      path.lineTo(dot.x*h,dot.y*h)
+    }
+    lines.lineWidth=unit*.79
+    lines.lineCap='round'
+    for(let i=0;i<paths.length;i++){
+      lines.strokeStyle=colors[i%8].color
+      lines.globalAlpha=(dark?.26:.38)*dt/(dt+.009)*(.13+.29*Math.floor(i/8))
+      lines.stroke(paths[i])
+    }
+  }
+  function display(options:CurlNoiseOceanProps){
+    ctx.drawImage(layer,0,0)
+    if(dark)ctx.globalCompositeOperation='lighter'
+    for(const dot of dots){
+      const opacity=Math.min(1,dot.age*1.75,(dot.life-dot.age)*1.75)
+      ctx.globalAlpha=opacity*.68
+      const size=unit*dot.size*(dark?4.8:3.25)
+      ctx.drawImage(colors[dot.hue].sprite,dot.x*h-size*.5,dot.y*h-size*.5,size,size)
+    }
+    ctx.globalAlpha=1
+    ctx.globalCompositeOperation='source-over'
+    if(options.vectorGrid)drawArrows()
+  }
+  return {field,paint,display}
+}
+
+export default function CurlNoiseOcean(props:CurlNoiseOceanProps={}){
+  const canvasRef=useRef<HTMLCanvasElement>(null)
+  const current=useRef(props)
+  const wake=useRef<()=>void>(()=>{})
+  useLayoutEffect(()=>{current.current=props})
+  useLayoutEffect(()=>{
+    const canvas=canvasRef.current!
+    let ocean:ReturnType<typeof createOcean>|undefined
+    let dark=false,hover=false,px=0,py=0
+    let width=0,height=0,raf=0,last=0,deadline=0,sample=0,frames=0,t=0
+    function move(event:PointerEvent){
+      const box=canvas.getBoundingClientRect()
+      px=(event.clientX-box.left)/box.height
+      py=(event.clientY-box.top)/box.height
+      hover=true
+    }
+    const leave=()=>{hover=false}
+    function frame(now:number){
+      if(!width||!height)return
+      const options=current.current
+      const paused=options.runState==='paused',ambient=options.runState==='ambient'
+      if(!paused)raf=requestAnimationFrame(frame)
+      if(ambient&&now+.5<deadline)return
+      deadline=ambient?Math.max(now+16,deadline+1000/30):0
+      const dpr=Math.min(window.devicePixelRatio,options.maxDpr??(ambient?1.25:2))
+      const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr))
+      if(canvas.width!==w||canvas.height!==h||dark!==(options.theme==='dark')||!ocean){
+        canvas.width=w
+        canvas.height=h
+        dark=options.theme==='dark'
+        ocean=createOcean(canvas,dark)
+        ocean.field.step(t,options)
+        // Seed continuous traces immediately, even on a paused first frame.
+        for(let i=0;i<12;i++)ocean.paint(options,1/28)
+      }
+      const dt=paused||!last?0:Math.min(.05,(now-last)*.001)*(options.timeScale??1)
+      last=now
+      t+=dt
+      const pointer=ocean.field.pointer
+      pointer.x=px
+      pointer.y=py
+      pointer.strength+=((hover&&!ambient?1:0)-pointer.strength)*(1-Math.exp(-8*dt))
+      ocean.field.step(t,options)
+      const steps=Math.ceil(dt*25)
+      for(let i=0;i<steps;i++)ocean.paint(options,dt/steps)
+      ocean.display(options)
+      if(!sample)sample=now
+      if(!paused){
+        frames++
+        if(now-sample>=500){
+          options.onTelemetry?.({fps:Math.round(frames*1000/(now-sample)),metric:'4,800 pts'})
+          sample=now
+          frames=0
+        }
+      }
+    }
+    wake.current=()=>{
+      cancelAnimationFrame(raf)
+      last=deadline=0
+      raf=requestAnimationFrame(frame)
+    }
+    const resize=new ResizeObserver(([{contentRect:r}])=>{
+      width=r.width
+      height=r.height
+      wake.current()
+    })
+    resize.observe(canvas)
+    canvas.addEventListener('pointermove',move)
+    canvas.addEventListener('pointerdown',move)
+    canvas.addEventListener('pointerleave',leave)
+    return ()=>{
+      resize.disconnect()
+      cancelAnimationFrame(raf)
+      canvas.removeEventListener('pointermove',move)
+      canvas.removeEventListener('pointerdown',move)
+      canvas.removeEventListener('pointerleave',leave)
+    }
+  },[])
+  useLayoutEffect(()=>wake.current(),[props.runState,props.maxDpr,props.theme,props.vectorGrid])
+  return <canvas ref={canvasRef} style={{width:'100%',height:'100%',display:'block',touchAction:'pan-y',cursor:'crosshair'}}/>
+}

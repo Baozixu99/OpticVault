@@ -11,7 +11,7 @@ function Editor({name,control:c,value,set}:{name:string;control:Control;value:Pa
  const title=c.label[lang]
  return <label className={'setting '+c.type} title={name}>
  <span>{title}</span>
- {c.type==='number'?<><output>{value}</output><input type="range" aria-label={title} name={name} min={c.min} max={c.max} step={c.step} value={Number(value)} onChange={e=>set(+e.target.value)}/></>:
+ {c.type==='number'?<><output>{value}</output><input type="range" style={{background:'linear-gradient(90deg,var(--blue) '+(100*(+value-c.min)/(c.max-c.min))+'%,var(--line) 0)'}} aria-label={title} name={name} min={c.min} max={c.max} step={c.step} value={Number(value)} onChange={e=>set(+e.target.value)}/></>:
  c.type==='boolean'?<input type="checkbox" name={name} checked={!!value} onChange={e=>set(e.target.checked)}/>:
  c.type==='color'?<input type="color" name={name} value={String(value)} onChange={e=>set(e.target.value)}/>:
  <select name={name} value={String(value)} onChange={e=>set(e.target.value)}>{Object.entries(c.options).map(([id,label])=><option key={id} value={id}>{label[lang]}</option>)}</select>}

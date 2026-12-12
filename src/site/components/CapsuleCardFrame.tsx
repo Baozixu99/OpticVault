@@ -24,7 +24,7 @@ export const Card=memo(function Card({item,open}:{item:Entry;open:(item:Entry)=>
  </div>
  <div className="surface" ref={surface}>{asleep?
  snapshot&&<img className="snapshot" alt="" src={snapshot}/>:
- <Component theme={theme} lang={lang} runState={state} maxDpr={maxDpr} onTelemetry={report}/>}
+ <>{snapshot&&<img alt="" className="snapshot restoring" src={snapshot}/>}<Component theme={theme} lang={lang} runState={state} maxDpr={maxDpr} onTelemetry={report}/></>}
  </div>
  <div className="card-base flex items-center">
  <span className="engine flex items-center gap-1.5"><Engine size={14}/>{engine}</span>

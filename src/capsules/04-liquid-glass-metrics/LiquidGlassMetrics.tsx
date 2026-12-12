@@ -56,7 +56,7 @@ export default function LiquidGlassMetrics(props:LiquidGlassMetricsProps={}){
    const dpr=Math.min(devicePixelRatio,p.maxDpr??2,active?2:1.25)
    const n=p.bars??26
    if(chart.width!==Math.round(w*dpr)||chart.height!==Math.round(h*dpr)||count!==n||data!==prevData||force){
-     chart.width=w*dpr+.5;chart.height=h*dpr+.5
+     chart.width=Math.round(w*dpr);chart.height=Math.round(h*dpr)
      ctx.setTransform(dpr,0,0,dpr,0,0)
      host.style.fontSize=clamp(Math.min(host.clientWidth/23,host.clientHeight/16),10,21)+'px'
      count=n
@@ -143,7 +143,7 @@ export default function LiquidGlassMetrics(props:LiquidGlassMetricsProps={}){
  {data.map(({label,color:c},i)=><div data-line="" key={i} onPointerEnter={()=>{if(runState==='active')pointer.current=i}} onPointerLeave={()=>pointer.current=-1} style={{display:'flex',alignItems:'center',gap:'.55em',padding:'0 .28em',borderRadius:'.9em',minWidth:0,willChange:'transform'}}>
  <svg viewBox="0 0 24 24" width="1.38em" height="1.38em" style={{flexShrink:0,color:c,overflow:'visible'}} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d={shapes[i%4]} filter={'url(#'+id+')'} opacity={glow}/><path d={shapes[i%4]}/></svg>
  <span title={label} style={{width:'3em',fontWeight:600,overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}>{label}</span>
- <div style={{flex:1,height:'1.17em',borderRadius:50,padding:'.18em',background:dark?'#060e1c':'#e8eff9',boxShadow:dark?'inset 0 2px 5px #000,0 1px #fff2':'inset 0 2px 4px #3f608e44,0 1px 1px white'}}>
+ <div style={{flex:1,boxSizing:'border-box',height:'1.17em',borderRadius:50,padding:'.18em',background:dark?'#060e1c':'#e8eff9',boxShadow:dark?'inset 0 2px 5px #000,0 1px #fff2':'inset 0 2px 4px #3f608e44,0 1px 1px white'}}>
  <div style={{height:'100%',borderRadius:50,background:c+'1a',boxShadow:'inset 0 1px 2px #163f731f'}}>
  <div data-tube="" style={{position:'relative',height:'100%',borderRadius:50,background:'linear-gradient(180deg,#fff9,transparent 46%,#07235b35 88%,#fff7),linear-gradient(90deg,'+c+'a8,'+c+')',boxShadow:'inset 0 1px 0 #fffc,0 3px '+(glow*13)+'px '+c+'6a'}}>
  <i style={{position:'absolute',top:'14%',left:'.32em',right:'.32em',height:'1px',background:'linear-gradient(90deg,transparent,white,#fffa)',borderRadius:8}}/>

@@ -8,7 +8,8 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node scripts/check-physics.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
