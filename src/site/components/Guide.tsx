@@ -5,6 +5,16 @@ import { CopyButton, Overlay } from './Controls'
 import { cli } from '../repository'
 import { capsules } from '../../capsules'
 
+const mcp = JSON.stringify(
+  {
+    mcpServers: {
+      opticvault: { command: 'node', args: ['/absolute/path/to/OpticVault/scripts/mcp-server.mjs'] },
+    },
+  },
+  null,
+  2,
+)
+
 export function Guide({ initial, close }: { initial?: string; close: () => void }) {
   const { t, lang } = useUI()
   const [id, set] = useState(initial ?? capsules[0]?.id)
@@ -35,6 +45,14 @@ export function Guide({ initial, close }: { initial?: string; close: () => void 
           <pre>{cli(id) + '\n\n<div style={{ height: 420 }}>\n  <' + entry.component + ' />\n</div>'}</pre>
         </>
       )}
+      <section className="mcp">
+        <div className="flex items-center justify-between gap-2">
+          <h3>MCP Server · stdio</h3>
+          <CopyButton text={mcp} title={t.mcpCopy} />
+        </div>
+        <p>{t.mcpHelp}</p>
+        <pre>{mcp}</pre>
+      </section>
       <h3>{t.ai}</h3>
       <div className="links flex gap-5">
         <a target="_blank" rel="noreferrer" href="./llms.txt">

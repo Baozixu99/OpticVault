@@ -51,6 +51,17 @@ assert.equal(registry.items.length + 1, files.length)
 const compact = await read(join(root, 'public/llms.txt'))
 const full = await read(join(root, 'public/llms-full.txt'))
 const manifest = ['llms.txt', 'llms-full.txt', 'r/index.json']
+const offline = JSON.parse(await read(join(root, 'public/standalone/manifest.json')))
+const expected = ['runtime', 'three', ...registry.items.map((item) => item.name)]
+assert.deepEqual(Object.keys(offline).sort(), expected.sort())
+manifest.push('standalone/manifest.json')
+for (const name of expected) {
+  const key = 'standalone/' + name + '.js'
+  const code = await read(join(root, 'public', key))
+  assert.equal(hash(code), offline[name], key + ' hash mismatch')
+  assert(!/<\/script/i.test(code), key + ' cannot be inlined')
+  manifest.push(key)
+}
 const standalone = new Map()
 const pkg = JSON.parse(await read(join(root, 'package.json')))
 for (const manual of [compact, full]) assert(manual.includes(pkg.repository), 'Missing repository link')

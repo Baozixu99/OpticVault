@@ -12,7 +12,9 @@ const names = new Set(
     .filter((file) => /^\d+-.*\.(png|webp)$/.test(file))
     .map((file) => file.slice(0, file.lastIndexOf('.'))),
 )
-assert(names.size, 'Missing documentation screenshots')
+names.add('10-systems-light')
+names.add('11-systems-dark')
+assert.equal(names.size, 11, 'Missing documentation screenshots')
 let original = 0
 const images = []
 for (const name of names) {
@@ -22,11 +24,13 @@ for (const name of names) {
   const { width, height } = await image.metadata()
   // Tall gallery captures benefit most from downsampling. Retain the native
   // resolution of the dense text and controls in the lab captures.
-  if (height > width) image.resize({ width: 1200, withoutEnlargement: true })
-  const data = await image.webp({ quality: 86, effort: 6, preset: 'picture' }).toBuffer()
+  if (height > width) image.resize({ width: 1000, withoutEnlargement: true })
+  const data = await image
+    .webp({ quality: height > width ? 82 : 86, effort: 6, preset: 'picture' })
+    .toBuffer()
   images.push({ name, data })
 }
 const total = images.reduce((sum, { data }) => sum + data.length, 0)
 assert(total < 2_000_000, 'WebP budget exceeded. Check capture viewport dimensions before publishing.')
 for (const { name, data } of images) await writeFile(join(docs, name + '.webp'), data)
-console.log(`Encoded ${images.length} screenshots at quality 86 · ${original} → ${total} bytes`)
+console.log(`Encoded ${images.length} screenshots at quality 82/86 · ${original} → ${total} bytes`)

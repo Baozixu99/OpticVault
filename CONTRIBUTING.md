@@ -2,12 +2,12 @@
 
 ## Add a capsule in two files
 
-Create `src/capsules/24-your-slug/`. Give it a unique directory prefix, lowercase kebab-case registry ID, component name and display order. Start with the interfaces in [types.ts](src/capsules/types.ts). Vite discovers directories automatically.
+Create `src/capsules/28-your-slug/`. Give it a unique directory prefix, lowercase kebab-case registry ID, component name and display order. Start with the interfaces in [types.ts](src/capsules/types.ts). Vite discovers directories automatically.
 
 1. **YourCapsule.tsx** contains the default-exported React client component and its local prop types. Keep any math, procedural textures, worker-free rendering code, shaders, styles and defaults in this file. Use React and optionally Three.js. Keep all imports independent of the site, scheduler, metadata and other capsules. The file must compile when copied alone. Size it to fill its parent and make it work without Tailwind.
-2. **meta.ts** imports only `type { Meta } from '../types'` and exports an object with `satisfies Meta`. Use `id: 'your-slug'`, `component: 'YourCapsule'`, `order: 24`, a supported size, engine and category. Supply English and Chinese titles, summaries, interaction hints, mathematical principles, control names and three presets. Control keys are flat prop names, with matching defaults. See [the ocean](src/capsules/09-curl-noise-ocean/meta.ts) for all but the color control. For structured data supply `data`, `dataType`, a total `validate(unknown)` function. Provide a localized `action` name when the capsule exposes an explicit trigger. Bound array sizes and numeric ranges. See [the metrics example](src/capsules/04-liquid-glass-metrics/meta.ts).
+2. **meta.ts** imports only `type { Meta } from '../types'` and exports an object with `satisfies Meta`. Use `id: 'your-slug'`, `component: 'YourCapsule'`, `order: 28`, a supported size, engine and category. Supply English and Chinese titles, summaries, interaction hints, mathematical principles, control names and three presets. Control keys are flat prop names, with matching defaults. See [the ocean](src/capsules/09-curl-noise-ocean/meta.ts) for all but the color control. For structured data supply `data`, `dataType`, a total `validate(unknown)` function. Provide a localized `action` name when the capsule exposes an explicit trigger. Bound array sizes and numeric ranges. See [the metrics example](src/capsules/04-liquid-glass-metrics/meta.ts).
 
-The gallery, CLI JSON, prompt, agent manuals and source viewer all use these two files. Keep generated files synchronized by running the build. Any new engine or control type requires a separate change to the shared contract.
+The gallery, CLI registry, MCP server, offline exporter, prompt, manuals and source viewer use these two files. Keep metadata defaults consistent with runtime defaults. [The parameter codec](src/parameters.ts) validates controls for both URLs and MCP. The gallery uses a matching `preset` or carries only changed controls in `p`. Injected JSON belongs in JSX and standalone HTML. Keep the component free of external asset requests so it also works on `file:` URLs. Any new engine or control type requires a separate change to the shared contract.
 
 ## Runtime checklist
 
@@ -19,6 +19,8 @@ The gallery, CLI JSON, prompt, agent manuals and source viewer all use these two
 
 ## Verify a change
 
-Run `npm ci`, `npm test`, `npm run build`, then `npm run qa` with Chromium installed. Use `npx prettier --check src scripts` for formatting. Compare both themes and both languages, verify cleanup, copy the actual source and confirm that it compiles in isolation.
+Run `npm ci`, `npm test`, `npm run build`, `npm run check:dist`, `npm run qa:systems` and `npm run qa` with Chromium installed. Use `npx prettier --check src scripts` for formatting. Compare both themes and languages. Check resource cleanup, source compilation in isolation, edited control values after a link round trip, and an exported HTML file with networking disabled.
 
-The v2 browser regression suite records a 23-card baseline. GPU capsules must call onReady after the first rendered frame. Run `npm run build:previews` after the initial build, then rebuild to bundle the light and dark WebP frames used when an entire wall loads at once. When extending that baseline for a release, update the layout and category expectations in the tests and add a focused interaction check. Include the generated registry item and index changes in the release commit. Describe any special GPU capability requirements in the pull request.
+The v3 browser suite covers 27 capsules over 13 rows (52 cells). GPU capsules must call `onReady` after the first rendered frame. Run `npm run build:previews` after the initial build, then rebuild to include light and dark WebP frames. When adding a capsule, update the grid and category expectations and add a focused interaction test. Describe special GPU requirements in the pull request.
+
+Run `npm run build:registry` after changing metadata or component code. Include generated registry and manual changes in the release commit. Leave `public/standalone/` out of version control. Run `npm run qa:mcp` to verify the stdio tools against the local registry. The [README](README.md#connect-an-mcp-client) includes a client configuration.

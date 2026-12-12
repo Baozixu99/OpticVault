@@ -8,3 +8,4 @@ dist/
 .DS_Store
 *.local
 .env*.local
+public/standalone/

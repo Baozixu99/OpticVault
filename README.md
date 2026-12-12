@@ -1,25 +1,28 @@
-# OpticVault 2.0
+# OpticVault 3.0
 
 [Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub](https://github.com/Baozixu99/OpticVault) · [简体中文](README.zh-CN.md)
 
-**23 interactive simulations for React 19** · TypeScript · MIT
+**27 interactive simulations for React 19** · TypeScript · MIT
 
-Explore graphics, physics and computational optics in 44 cells across eleven rows. Start in **22 · LiDAR Flight Planner**. Drop a pillar on the flight path, then switch to the onboard camera to see the returns and the new corridor. Compare the arm’s clipped grasp proposals in 21 with the hexapod’s fixed contacts in 23. Every experiment ships as one React TSX file.
+Explore 52 cells across 13 rows. The new systems and real-time kernel labs occupy the last two rows. In **24 · Cross-Domain IPC Rings**, flood both senders and trigger an RT doorbell. Track the P99 round-trip time. In 25, inject a traffic surge to see how the scheduler protects periodic control messages. Try random page accesses in 26, then hold a core in 27 to see heat spread and the clock slow down.
+
+![Systems labs in Light Optical](docs/screenshots/10-systems-light.webp)
+![Systems labs in Dark Glow](docs/screenshots/11-systems-dark.webp)
 
 Install one component in a project configured for shadcn.
 
 ```sh
-npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-ring.json
 ```
 
 ## Share or embed a simulation
 
-[Open the LiDAR lab](https://baozixu99.github.io/OpticVault/?capsule=uav-lidar-esdf-planner&theme=dark&lang=en&preset=1) and choose **Copy Permalink**. To reuse the live instrument in a project page, open **Embed `<iframe>`** and press **Copy**.
+[Open the SoC lab with an 80°C limit and isotherms off](https://baozixu99.github.io/OpticVault/?capsule=soc-thermal-diffusion&theme=dark&lang=en&p=eyJ0aHJlc2hvbGQiOjgwLCJpc290aGVybXMiOmZhbHNlfQ). Changing controls updates the address bar. Choose **Copy Permalink** to share the lab or **Embed `<iframe>`** to copy the live instrument.
 
 ```html
 <iframe
-  src="https://baozixu99.github.io/OpticVault/?embed=uav-lidar-esdf-planner&amp;theme=dark&amp;lang=en&amp;preset=1&amp;hud=0"
-  title="LiDAR Flight Planner · OpticVault"
+  src="https://baozixu99.github.io/OpticVault/?embed=soc-thermal-diffusion&amp;theme=dark&amp;lang=en&amp;p=eyJ0aHJlc2hvbGQiOjgwLCJpc290aGVybXMiOmZhbHNlfQ&amp;hud=0"
+  title="SoC Heat &amp; DVFS · OpticVault"
   width="100%" height="480" style="display:block;border:0"
   loading="lazy" allowfullscreen
 ></iframe>
@@ -31,11 +34,19 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-pl
 | `?embed=<id>` | Fill the viewport with one active engine. A valid embed takes precedence over a lab link. |
 | `theme`, `lang` | Choose `light` or `dark` and `zh` or `en`. Defaults are `light` and `zh`. |
 | `preset` | Use the zero-based index `0`, `1` or `2`. Omit it for component defaults. |
+| `p` | A Base64URL-encoded JSON object containing only changed controls. Valid values override a preset. Invalid payloads are ignored. |
+| `speed` | Playback rate of `0.2`, `0.5`, `1` (default) or `2`. |
 | `hud` | Set `0` to hide the OpticVault link in embeds. The default is `1`. |
 
-Use the `name` field from [the registry](public/r/index.json) as the ID. Links include the theme, language and a matching preset. Use the JSX tab to preserve custom sliders or injected JSON. The viewer highlights TSX and inline GLSL on demand. Copying the source excludes line numbers and the file size.
+Use the `name` field from [the registry](public/r/index.json) as the ID. Exact preset matches use the short `preset` link. Other changes to numbers, colors, switches and selections use `p`. Links omit injected JSON and transient simulation state. Use **JSX** or an HTML export to keep applied data.
 
-[New engines · Light](docs/screenshots/05-wave-light.webp) · [Dark](docs/screenshots/06-wave-dark.webp) · [Cloth](docs/screenshots/07-cloth.webp) · [Gait](docs/screenshots/09-gait.webp) · [QA report](docs/QA.md)
+## Export a single offline HTML file
+
+In the lab, apply any JSON edits, then choose **Export Standalone .html**. The browser fetches the selected capsule and shared runtime from the site, adding Three.js only when needed. Keep the site reachable during export. Double-click the downloaded `<id>.html` offline to run a full-window simulation with the saved controls, theme, language, speed and applied data. The file makes no external requests. It starts a fresh run, so the current frame and pause state are not saved.
+
+For a local build, `npm run build:registry` runs [the esbuild packager](scripts/build-standalone.mjs) and creates `public/standalone/`. This generated directory is ignored by Git. Both `npm run dev` and `npm run build` prepare it automatically.
+
+[Wave 2 · Light](docs/screenshots/05-wave-light.webp) · [Dark](docs/screenshots/06-wave-dark.webp) · [Cloth](docs/screenshots/07-cloth.webp) · [Gait](docs/screenshots/09-gait.webp) · [QA report](docs/QA.md)
 
 ![Dynamic obstacle and flight replanning](docs/screenshots/08-lidar.webp)
 
@@ -50,7 +61,7 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The default language is Chinese. Choose **EN** for English. Press **/** to search, hover to interact, then select a title or its diagonal arrow. On the astrolabe and prism, drag to rotate and use Ctrl or ⌘ with the wheel to move through three zoom levels. Normal scrolling stays with the page.
 
-The lab has its own theme and playback controls, three presets, live parameter editing and a reset button. Eight instruments accept validated JSON. The output panel provides current non-default JSX props, a highlighted source file, the install command, an integration prompt and an iframe. The gallery pause switch leaves the lab available.
+The lab has its own theme and playback controls, three presets, live parameter editing and a reset button. Nine instruments accept validated JSON. The output panel provides current non-default JSX props, a highlighted source file, the install command, an integration prompt and an iframe. The gallery pause switch leaves the lab available.
 
 ## Take one component
 
@@ -74,7 +85,7 @@ export function MotionStudy() {
 }
 ```
 
-The six Three.js components use `three` and `@types/three` (tested with 0.182). The other 17 import only React. Twelve scenes target WebGL2. Water and reaction diffusion probe floating-point targets and fall back to packed RGBA8. The wind tunnel and SDF crystal can also render on the CPU at reduced resolution. The other GPU scenes display a message if WebGL2 is unavailable. The built site runs on a local HTTP server without internet access.
+Seven Three.js components use `three` and `@types/three` (tested with 0.182). The other 20 import only React. Fourteen scenes target WebGL2. Water and reaction diffusion probe floating-point targets and fall back to packed RGBA8. The wind tunnel, SDF crystal and SoC thermal model support CPU rendering. The built site runs on a local HTTP server without internet access.
 
 The acoustic terrain starts with a synthesizer. Its microphone button requests permission only after a click in the lab. Use a secure context or localhost. FFT processing stays local. Silence or a denied request falls back to synthesis. Pausing, hiding the tab or closing the lab stops the input tracks.
 
@@ -107,10 +118,14 @@ The display order below comes from `meta.order`. Directory prefixes are stable s
 | 21 | [VLA Affordance & Guardrails](src/capsules/21-embodied-vla-affordance/EmbodiedVlaAffordance.tsx) | Spatial data | 2×1 | Canvas 2D | Move an obstacle across 12 sampled grasp trajectories. Inspect clipped branches and the selected path. |
 | 22 | [LiDAR Flight Planner](src/capsules/22-uav-lidar-esdf-planner/UavLidarEsdfPlanner.tsx) | Spatial data | 2×2 | Three.js | Drop a pillar and switch to the onboard camera. Follow LiDAR returns, octree voxels, the ESDF and the replanned cubic B-spline. |
 | 23 | [Adaptive Hexapod Gait](src/capsules/23-procedural-hexapod-gait/ProceduralHexapodGait.tsx) | Kinematics | 2×1 | Canvas 2D | Guide six legs over simplex terrain. Check planted feet, contact planes and alternating tripods at 0.2×. |
+| 24 | [Cross-Domain IPC Rings](src/capsules/24-cross-domain-ipc-ring/CrossDomainIpcRing.tsx) | Spatial data | 2×2 | Three.js | Flood the data ring and trigger an MMIO doorbell. Inspect P99 latency and edit ring capacity and transit time in JSON. |
+| 25 | [Mixed-Criticality Scheduler](src/capsules/25-mixed-criticality-scheduler/MixedCriticalityScheduler.tsx) | Spatial data | 2×1 | Canvas 2D | Inject bursts into an LC queue and compare the HC latency trace with the deadline as the arbiter changes weights. |
+| 26 | [Two-Stage MMU Walker](src/capsules/26-two-stage-mmu-walker/TwoStageMmuWalker.tsx) | Optics | 1×1 | Canvas 2D | Compare local accesses on the left with random pages on the right. Flush the TLB and follow GVA → GPA → HPA and MESI states. |
+| 27 | [SoC Heat & DVFS](src/capsules/27-soc-thermal-diffusion/SocThermalDiffusion.tsx) | Fluids & fields | 1×1 | WebGL2 | Hold a core to heat it. Two FBOs solve anisotropic diffusion. The measured peak triggers DVFS, with a 12°C recovery margin. |
 
 The arm uses a procedural stochastic policy. The flight planner uses simulated geometry, ray intersections and analytic signed distances. Hexapod torque labels estimate normalized lever arms under unit load. These are visual teaching models.
 
-Built-in sample data is synthetic. Components report measured frame rates and scene sizes at runtime. Coastlines are approximate.
+Built-in sample data is synthetic. Components report measured frame rates and scene sizes at runtime. Coastlines are approximate. The systems labs simulate timing, page walks and temperature. Latencies, deadline counts and thermal readings describe those models only.
 
 ## Architecture
 
@@ -133,6 +148,32 @@ npm run preview
 The build checks types, generates the registry and [social card](public/og-banner.webp), then bundles `dist/`. The default asset base is relative. Set `VITE_BASE_PATH` for an explicit subdirectory and `PUBLIC_ORIGIN` to the full published URL including that directory. The registry, CLI, manuals and social tags use this URL. `OPTIC_ORIGIN` remains a fallback. Share links and iframe snippets follow the current site so local previews work.
 
 For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and [llms-full.txt](public/llms-full.txt) for typed controls, numerical techniques, examples and sample data. Fetch [r/index.json](public/r/index.json) for the catalog and `r/<id>.json` for the corresponding TSX source with dependencies. These files are generated from the same modules as the lab.
+
+## Connect an MCP client
+
+The [MCP server](scripts/mcp-server.mjs) uses JSON-RPC 2.0 over stdio and reads local metadata and registry files. Run `npm ci` and `npm run build:registry` from the repository root. Copy the configuration from the gallery guide or use the following example. Replace the placeholder with the absolute path to your checkout.
+
+```json
+{
+  "mcpServers": {
+    "opticvault": {
+      "command": "node",
+      "args": ["/absolute/path/to/OpticVault/scripts/mcp-server.mjs"]
+    }
+  }
+}
+```
+
+A client can also launch `npm run --silent mcp` with the repository as its working directory. Use silent mode to keep npm output off the protocol stream. Set `PUBLIC_ORIGIN` in the server environment to generate embed and install links for your deployment, including any subdirectory. It defaults to the registry homepage.
+
+| Tool | Arguments | Result |
+|---|---|---|
+| `list_capsules` | Optional `category`, `stack`, `keyword` | Ordered summaries. Try `{"category":"field","stack":"WebGL2","keyword":"DVFS"}`. |
+| `get_capsule_detail` | `id` | Control schema, defaults, three presets, principles and dependencies. |
+| `get_capsule_source` | `id` | Complete TSX and a JSX example with a sized parent. |
+| `get_embed_snippet` | `id`, optional `theme`, `lang`, `params` | Live URL, iframe and shadcn command. |
+
+To reproduce the example above, call `get_embed_snippet` with `{"id":"soc-thermal-diffusion","theme":"dark","lang":"en","params":{"threshold":80,"isotherms":false}}`.
 
 ## GitHub Pages
 
@@ -163,8 +204,10 @@ npm run qa:recovery
 npm run qa:fallbacks
 npm run qa:optics
 npm run qa:spatial
+npm run qa:mcp
+npm run qa:systems
 ~~~
 
-Set `CAPTURE=1` for screenshots and `QA_DIR` for the output directory (default `.qa-reports`). Capture both `qa` and `qa:guard`, then run `npm run build:screenshots` to refresh the nine WebPs. After visual changes, run `npm run build:previews` and build again to update fast-scroll and cold-start WebPs. See [Contributing](CONTRIBUTING.md).
+Set `CAPTURE=1` for screenshots and `QA_DIR` for the output directory (default `.qa-reports`). Capture `qa` and `qa:guard`, then run `npm run qa:systems` for the two systems views, interaction checks, URL restoration, offline downloads and MCP calls. Use `npm run build:screenshots` to refresh the eleven documentation WebPs. After visual changes, run `npm run build:previews` and rebuild for fast-scroll and cold-start WebPs. See [Contributing](CONTRIBUTING.md).
 
 [MIT](LICENSE)

@@ -1,25 +1,28 @@
-# OpticVault 2.0
+# OpticVault 3.0
 
 [在线预览 Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub 源码仓库](https://github.com/Baozixu99/OpticVault) · [English](README.md)
 
-**23 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT
+**27 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT
 
-在 11 行、44 个格子的陈列墙上探索图形学、物理和计算光学。先打开 **22 号无人机规划舱**，在飞行前方投放障碍柱，再切换至机载视角追踪点云和航线。接着对比 21 号抓取轨迹的截断与 23 号三角步态的世界坐标锁足。每个实验都能单独复制为一个 React TSX 文件。
+陈列墙共 13 行、52 格，最后两行是新增的计算机系统微架构与实时内核专区。在 **24 号跨域共享内存与门铃中断舱** 打开双端洪泛并触发实时门铃，观察 P99 往返时延。接着在 25 号查看仲裁权重与截止期，在 26 号比较局部和随机跨页访存，最后按住 27 号的核心，观察热量扩散与降频保护。
 
-在已配置 shadcn 的项目中执行以下命令，即可安装无人机规划组件。
+![系统微架构与实时内核专区浅色实测](docs/screenshots/10-systems-light.webp)
+![系统微架构与实时内核专区深色实测](docs/screenshots/11-systems-dark.webp)
+
+在已配置 shadcn 的项目中执行以下命令，即可安装跨域共享内存组件。
 
 ```sh
-npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-ring.json
 ```
 
 ## 分享实验舱与嵌入单个组件
 
-打开[无人机实验舱](https://baozixu99.github.io/OpticVault/?capsule=uav-lidar-esdf-planner&theme=dark&lang=zh&preset=1)，点击顶栏的「复制分享链接」。如需嵌入项目主页或演示文稿，在底部切换到「嵌入 `<iframe>`」，点击「复制」即可。
+打开[降频阈值设为 80°C、关闭等温线的 SoC 实验舱](https://baozixu99.github.io/OpticVault/?capsule=soc-thermal-diffusion&theme=dark&lang=zh&p=eyJ0aHJlc2hvbGQiOjgwLCJpc290aGVybXMiOmZhbHNlfQ)。调参时地址栏会自动更新。点击顶栏的「复制分享链接」即可分享实验舱，或在「嵌入 `<iframe>`」中复制无框仿真代码。
 
 ```html
 <iframe
-  src="https://baozixu99.github.io/OpticVault/?embed=uav-lidar-esdf-planner&amp;theme=dark&amp;lang=zh&amp;preset=1&amp;hud=0"
-  title="无人机 LiDAR 避障规划 · OpticVault"
+  src="https://baozixu99.github.io/OpticVault/?embed=soc-thermal-diffusion&amp;theme=dark&amp;lang=zh&amp;p=eyJ0aHJlc2hvbGQiOjgwLCJpc290aGVybXMiOmZhbHNlfQ&amp;hud=0"
+  title="异构 SoC 热扩散与 DVFS · OpticVault"
   width="100%" height="480" style="display:block;border:0"
   loading="lazy" allowfullscreen
 ></iframe>
@@ -31,11 +34,19 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-pl
 | `?embed=<id>` | 单个引擎以激活状态铺满视口。两种模式同时出现时，有效的嵌入 ID 优先。 |
 | `theme`、`lang` | 主题可选 `light` 或 `dark`，语言可选 `zh` 或 `en`，默认浅色中文。 |
 | `preset` | 从零开始编号，`0`、`1`、`2` 分别对应三组预设。省略时使用组件默认参数。 |
+| `p` | 用 Base64URL 编码的 JSON 对象，只包含偏离默认值的控件。合法值覆盖预设，无效内容会被忽略。 |
+| `speed` | 播放倍率可选 `0.2`、`0.5`、`1`（默认）或 `2`。 |
 | `hud` | 仅用于嵌入页。默认 `1` 显示右下角 OpticVault 链接，`0` 隐藏链接。 |
 
-ID 取自[注册表](public/r/index.json)的 `name`。分享链接带上主题、语言和当前匹配的预设。自定义滑块与 JSON 数据请通过「用法 JSX」保留。独立源码按需高亮 TSX 和模板内的 GLSL，复制内容不含行号和文件体积。
+ID 取自[注册表](public/r/index.json)的 `name`。参数与预设完全匹配时会使用短参数 `preset`，自行修改的数值、颜色、开关和选项会编码进 `p`。分享链接不包含注入的 JSON 或仿真过程。要保留已应用的数据，可复制「用法 JSX」或导出 HTML。
 
-[新增 13 舱 · 浅色](docs/screenshots/05-wave-light.webp) · [深色](docs/screenshots/06-wave-dark.webp) · [丝绸抓取](docs/screenshots/07-cloth.webp) · [六足步态](docs/screenshots/09-gait.webp) · [验收报告](docs/QA.md)
+## 导出离线单文件 HTML
+
+在实验舱完成调参和 JSON 数据应用后，点击「导出离线单文件 HTML」。浏览器会从站点读取当前组件和共享运行时，按需加入 Three.js，因此导出时需要能访问站点。下载后可断网双击 `<id>.html` 铺满浏览器窗口运行，文件不发起任何外部网络请求。每次打开都会以保存的参数、主题、语言、倍率和已应用的 JSON 重新启动仿真，暂停状态和当前帧不会保存。
+
+本地执行 `npm run build:registry` 会调用 [esbuild 预编译脚本](scripts/build-standalone.mjs)，把静态脚本写入 Git 忽略的 `public/standalone/`。运行 `npm run dev` 或 `npm run build` 时会自动完成这一步。
+
+[第二批组件 · 浅色](docs/screenshots/05-wave-light.webp) · [深色](docs/screenshots/06-wave-dark.webp) · [丝绸抓取](docs/screenshots/07-cloth.webp) · [六足步态](docs/screenshots/09-gait.webp) · [验收报告](docs/QA.md)
 
 ![动态柱体与无人机重规划](docs/screenshots/08-lidar.webp)
 
@@ -50,7 +61,7 @@ npm run dev
 
 打开 [localhost:5173](http://localhost:5173)。默认中文、浅色光学主题。按 **/** 聚焦搜索框，悬停激活交互，点击标题或右上角斜箭头进入实验舱。轨道仪和棱镜支持拖动旋转，用 Ctrl 或 ⌘ 加滚轮切换三级镜头。普通滚轮正常滚动页面。
 
-每个实验舱都有独立主题、时间倍率、暂停、复位、全屏、三组预设和实时参数。八个数据组件支持校验 JSON 并注入。底部面板提供省略默认值的 JSX、带高亮的完整源码、安装命令、AI 接入提示词和 iframe 代码。暂停首页巡航后仍可单独调试实验舱。
+每个实验舱都有独立主题、时间倍率、暂停、复位、全屏、三组预设和实时参数。九个数据组件支持校验 JSON 并注入。底部面板提供省略默认值的 JSX、带高亮的完整源码、安装命令、AI 接入提示词和 iframe 代码。暂停首页巡航后仍可单独调试实验舱。
 
 ## 引入单个组件
 
@@ -74,7 +85,7 @@ export function MotionStudy() {
 }
 ```
 
-六个 Three.js 组件需安装 `three` 和 `@types/three`，已在 0.182 测试。其余 17 个组件只导入 React。12 个 GPU 场景优先使用 WebGL2，水波和反应扩散会验证浮点渲染目标并回退至打包 RGBA8。风洞和 SDF 晶体也支持较低分辨率的 CPU 渲染。其他 GPU 组件在 WebGL2 不可用时显示提示。构建后的站点可在本地 HTTP 服务断网运行。
+七个 Three.js 组件需安装 `three` 和 `@types/three`，已在 0.182 测试。其余 20 个组件只导入 React。14 个 GPU 场景优先使用 WebGL2，水波和反应扩散会验证浮点渲染目标并回退至打包 RGBA8。风洞、SDF 晶体和 SoC 热扩散支持 CPU 渲染。构建后的站点可在本地 HTTP 服务断网运行。
 
 20 号声学地形默认使用合成信号。只有在实验舱点击麦克风按钮后才申请访问，需浏览器支持的安全上下文或 localhost。频谱在本地计算。拒绝权限或静音时使用合成信号，暂停、切换到后台或关闭实验舱时释放麦克风。
 
@@ -107,10 +118,14 @@ export function MotionStudy() {
 | 21 | [具身 VLA 可供性场与安全护栏](src/capsules/21-embodied-vla-affordance/EmbodiedVlaAffordance.tsx) | 空间数据 | 2×1 | Canvas 2D | 拖动障碍或抓取目标，比较 12 条候选路径在护栏处的截断与选优。 |
 | 22 | [无人机 LiDAR 避障规划](src/capsules/22-uav-lidar-esdf-planner/UavLidarEsdfPlanner.tsx) | 空间数据 | 2×2 | Three.js | 向航路投柱并切至机载视角，观察 LiDAR 回波、八叉树体素、ESDF 与三次 B 样条重规划。 |
 | 23 | [六足机器人地形自适应步态](src/capsules/23-procedural-hexapod-gait/ProceduralHexapodGait.tsx) | 运动学 | 2×1 | Canvas 2D | 在 Simplex 地形引导六足行走，0.2 倍速查看交替三角步态、世界锁足和支撑平面拟合。 |
+| 24 | [跨域共享内存与门铃中断](src/capsules/24-cross-domain-ipc-ring/CrossDomainIpcRing.tsx) | 空间数据 | 2×2 | Three.js | 在双端洪泛下触发 MMIO 门铃，查看实时环 P99 往返时延，用 JSON 调整两环容量与传输时间。 |
+| 25 | [混合关键级实时流量调度](src/capsules/25-mixed-criticality-scheduler/MixedCriticalityScheduler.tsx) | 空间数据 | 2×1 | Canvas 2D | 向 LC 队列注入洪峰，观察仲裁权重随水位改变，对照 HC 时延曲线与截止期。 |
+| 26 | [两阶段地址翻译与缓存一致性](src/capsules/26-two-stage-mmu-walker/TwoStageMmuWalker.tsx) | 计算光学 | 1×1 | Canvas 2D | 左侧局部访存、右侧随机跨页。刷新 TLB 后追踪 GVA → GPA → HPA 与 MESI 状态。 |
+| 27 | [异构 SoC 热扩散与 DVFS](src/capsules/27-soc-thermal-diffusion/SocThermalDiffusion.tsx) | 流体与场 | 1×1 | WebGL2 | 按住核心加热，双帧缓冲交替求解各向异性热传导。最高结温触发降频，降至阈值以下 12°C 后恢复。 |
 
 21 号使用可复现测试的程序化随机策略，22 号基于虚拟几何、射线和解析有向距离场，23 号力矩标签估算单位载荷下的归一化力臂。三者均用于教学和交互可视化。
 
-内置样本为模拟数据，FPS 和规模指标由组件在运行时报告。地球使用简化大陆轮廓。
+内置样本为模拟数据，FPS 和规模指标由组件在运行时报告。地球使用简化大陆轮廓。系统专区的时延、超期次数和结温反映仿真模型的运行情况。
 
 ## 架构与调度
 
@@ -133,6 +148,32 @@ npm run preview
 生产构建会检查类型、生成分发文件和[社交分享图](public/og-banner.webp)，并打包到 `dist/`。资源默认使用相对路径。可用 `VITE_BASE_PATH` 指定子目录，`PUBLIC_ORIGIN` 指定包含子目录的完整发布网址，供注册表、CLI、手册和社交标签使用。兼容旧变量 `OPTIC_ORIGIN`。分享链接和 iframe 跟随当前站点，便于本地预览。
 
 给 AI 编程助手提供 [llms.txt](public/llms.txt) 选择组件，再用 [llms-full.txt](public/llms-full.txt) 获取原理、完整 Props、JSX 示例和样本数据。程序可通过 [r/index.json](public/r/index.json) 枚举组件，再读取 `r/<id>.json` 中的依赖与 TSX。
+
+## 接入 MCP Server
+
+[官方 MCP Server](scripts/mcp-server.mjs) 通过标准输入输出（stdio）处理 JSON-RPC 2.0 请求，直接读取本地元数据和注册表。在仓库根目录依次执行 `npm ci` 和 `npm run build:registry`，然后在站点接入指南复制配置，或使用下方示例。请将占位路径替换为本地脚本的绝对路径。
+
+```json
+{
+  "mcpServers": {
+    "opticvault": {
+      "command": "node",
+      "args": ["/absolute/path/to/OpticVault/scripts/mcp-server.mjs"]
+    }
+  }
+}
+```
+
+如果客户端可指定工作目录，也可以在仓库根目录运行 `npm run --silent mcp`。静默模式避免 npm 日志混入协议输出。生成嵌入和安装链接时默认使用注册表中的站点首页，可通过服务端环境变量 `PUBLIC_ORIGIN` 指定包含子目录的完整部署地址。
+
+| 工具 | 参数 | 返回内容 |
+|---|---|---|
+| `list_capsules` | 可选 `category`、`stack`、`keyword` | 按顺序返回组件摘要。可尝试 `{"category":"field","stack":"WebGL2","keyword":"DVFS"}`。 |
+| `get_capsule_detail` | `id` | 控件 Schema、默认值、三组预设、原理和依赖。 |
+| `get_capsule_source` | `id` | 完整 TSX 源码与指定父容器尺寸的 JSX 示例。 |
+| `get_embed_snippet` | `id`，可选 `theme`、`lang`、`params` | 嵌入链接、iframe 和 shadcn 安装命令。 |
+
+将 `{"id":"soc-thermal-diffusion","theme":"dark","lang":"zh","params":{"threshold":80,"isotherms":false}}` 传给 `get_embed_snippet`，即可复现上文示例的参数。
 
 ## 启用 GitHub Pages
 
@@ -163,8 +204,10 @@ npm run qa:recovery
 npm run qa:fallbacks
 npm run qa:optics
 npm run qa:spatial
+npm run qa:mcp
+npm run qa:systems
 ~~~
 
-设置 `CAPTURE=1` 可保存截图，`QA_DIR` 默认为 `.qa-reports`。依次采集 `qa` 和 `qa:guard` 后，运行 `npm run build:screenshots` 刷新 9 张文档 WebP。如修改了画面，可执行 `npm run build:previews` 刷新滚动与冷启动快照，再次执行 `npm run build`。详见[贡献指南](CONTRIBUTING.md)。
+设置 `CAPTURE=1` 可保存截图，`QA_DIR` 默认为 `.qa-reports`。采集 `qa` 和 `qa:guard` 后运行 `npm run qa:systems`，生成系统专区两张实测图，并验证交互、链接还原、离线下载和 MCP 调用。执行 `npm run build:screenshots` 可刷新 11 张文档 WebP。如修改了画面，可运行 `npm run build:previews` 刷新滚动与冷启动快照，再次执行 `npm run build`。详见[贡献指南](CONTRIBUTING.md)。
 
 [MIT](LICENSE)

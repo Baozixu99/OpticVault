@@ -9,6 +9,8 @@
 - [Full manual](https://baozixu99.github.io/OpticVault/llms-full.txt)
 - [Registry](https://baozixu99.github.io/OpticVault/r/index.json)
 
+For local MCP access run npm run build:registry, then node scripts/mcp-server.mjs over stdio. Tools: list_capsules, get_capsule_detail, get_capsule_source and get_embed_snippet.
+
 ## Capsules
 
 - [OmniModalAstrolabe](https://baozixu99.github.io/OpticVault/r/omni-modal-astrolabe.json): Three.js · Five channels orbit the fusion core. Enter the core to inspect each channel’s mean signal strength.
@@ -34,3 +36,7 @@
 - [EmbodiedVlaAffordance](https://baozixu99.github.io/OpticVault/r/embodied-vla-affordance.json): Canvas 2D · Move a hazard or a grasp target to inspect closed-loop motion selection.
 - [UavLidarEsdfPlanner](https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json): Three.js · Fly among pillars and gates. Drop an obstacle to see laser returns, occupied voxels and a revised flight corridor.
 - [ProceduralHexapodGait](https://baozixu99.github.io/OpticVault/r/procedural-hexapod-gait.json): Canvas 2D · Guide a six-legged walker over rolling terrain and inspect its planted tripod contacts.
+- [CrossDomainIpcRing](https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-ring.json): Three.js · A four-core Rich OS cluster and an RTOS core exchange messages via two lock-free rings in shared memory. Flood the data ring and track MMIO interrupts and P99 round-trip time on the control ring.
+- [MixedCriticalityScheduler](https://baozixu99.github.io/OpticVault/r/mixed-criticality-scheduler.json): Canvas 2D · Flood burst queues and watch adaptive arbitration protect periodic control traffic.
+- [TwoStageMmuWalker](https://baozixu99.github.io/OpticVault/r/two-stage-mmu-walker.json): Canvas 2D · Compare local and random access through the TLB, two radix trees and four coherent caches.
+- [SocThermalDiffusion](https://baozixu99.github.io/OpticVault/r/soc-thermal-diffusion.json): WebGL2 · Follow hot spots across a heterogeneous die as the clock slows to protect the silicon.

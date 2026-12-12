@@ -78,12 +78,15 @@ const compact = [
   '- [Full manual](' + origin + '/llms-full.txt)',
   '- [Registry](' + origin + '/r/index.json)',
   '',
+  'For local MCP access run npm run build:registry, then node scripts/mcp-server.mjs over stdio. Tools: list_capsules, get_capsule_detail, get_capsule_source and get_embed_snippet.',
+  '',
   '## Capsules',
   '',
 ]
 const full = [
-  '# OpticVault 2.0 integration manual',
+  '# OpticVault 3.0 integration manual',
   '[GitHub repository](' + repository + ')',
+  'In the lab, copy a configured link or iframe, or export a self-contained offline HTML file. Links keep control values and playback speed. Only the downloaded file includes applied data. System timings are simulated.',
   'Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.',
   'Installation uses a configured shadcn project. Import the default export from the installed file, adjusting its path to your component alias. Use WebGL2 for Three.js and shader capsules. The wind tunnel probes framebuffer support at runtime and can fall back to packed textures or a CPU solve.',
   'All engines are procedural. The gallery uses React.lazy and at most six concurrent WebGL contexts. Standalone components require a scheduler if you mount many at once. Keep microphone input opt-in. The acoustic terrain starts with a synthesizer. VLA rollouts, simulated LiDAR and legged locomotion are interactive visual models.',

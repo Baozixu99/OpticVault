@@ -11,7 +11,7 @@ import { BentoWall } from './site/components/BentoWall'
 import { LabModal } from './site/components/LabModal'
 import { Guide } from './site/components/Guide'
 import { Embed } from './site/components/Embed'
-import { readRoute, clearLabRoute } from './site/routes'
+import { readRoute, syncLabRoute } from './site/routes'
 import './site/style.css'
 
 const initial = readRoute(capsules, new URLSearchParams(location.search))
@@ -28,7 +28,7 @@ function App() {
   return (
     <Preferences.Provider value={ui}>
       {initial.embed ? (
-        <Embed item={initial.embed} hud={initial.hud} preset={initial.preset} />
+        <Embed item={initial.embed} hud={initial.hud} {...initial.settings} />
       ) : (
         <Gallery lang={lang} theme={theme} setLang={setLang} setTheme={setTheme} />
       )}
@@ -50,8 +50,8 @@ function Gallery({
   const [paused, pause] = useState(false)
   const [category, filter] = useState<Category | 'all'>('all')
   const [query, search] = useState('')
-  const [lab, setLab] = useState<{ item: Entry; preset?: number } | undefined>(
-    initial.lab ? { item: initial.lab, preset: initial.preset } : undefined,
+  const [lab, setLab] = useState<({ item: Entry } & Partial<typeof initial.settings>) | undefined>(
+    initial.lab ? { item: initial.lab, ...initial.settings } : undefined,
   )
   const open = useCallback((item: Entry) => setLab({ item }), [])
   const [guide, show] = useState(false)
@@ -59,7 +59,7 @@ function Gallery({
   const hidden = useHidden()
   const t = dictionary[lang]
   const close = useCallback(() => {
-    clearLabRoute()
+    syncLabRoute()
     setLab(undefined)
     show(false)
   }, [])

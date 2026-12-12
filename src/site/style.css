@@ -785,13 +785,60 @@ textarea {
 .delivery {
   border-top: 1px solid var(--line);
 }
+.mcp {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.mcp p {
+  margin: 0;
+}
+.mcp pre {
+  font-size: 12px;
+  background: var(--well);
+  padding: 10px;
+}
+.delivery-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.export {
+  background: var(--tint);
+  color: var(--blue);
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 9px;
+  margin-right: 20px;
+  font-size: 13px;
+}
+.export:hover {
+  background: var(--blue);
+  color: var(--panel);
+}
+.export:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.delivery .error {
+  padding: 6px 20px;
+}
+@media (max-width: 960px) {
+  .delivery-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .export {
+    margin: 0 10px 10px;
+  }
+}
 .tabs {
   padding: 0 20px;
   height: 52px;
   gap: 18px;
   font-size: 13px;
   color: var(--soft);
-  border-bottom: 1px solid var(--line);
   overflow: auto;
 }
 .tab-options {

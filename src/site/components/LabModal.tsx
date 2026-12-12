@@ -19,7 +19,8 @@ import type { Entry, Control, Params, Stats, Theme } from '../../capsules/types'
 import { defaults, usage } from '../../capsules/integration'
 import { useUI } from '../i18n'
 import { CopyButton, ThemeSwitch, Overlay } from './Controls'
-import { parameters, linkFor, matchingPreset } from '../routes'
+import { siteBase, syncLabRoute } from '../routes'
+import { buildLink } from '../../parameters'
 import { Delivery } from './Delivery'
 
 function Editor({
@@ -178,14 +179,19 @@ const Panel = memo(function Panel({
   )
 })
 
-type LabProps = { item: Entry; hidden: boolean; preset?: number }
-function Lab({ item, hidden, preset }: LabProps) {
+type LabProps = { item: Entry; hidden: boolean; initialParams?: Params; initialSpeed?: number }
+function Lab({ item, hidden, initialParams, initialSpeed = 1 }: LabProps) {
   const { lang, theme, t } = useUI()
   const [local, switchTheme] = useState<Theme>(theme)
-  const [speed, setSpeed] = useState(1)
+  const [speed, setSpeed] = useState(initialSpeed)
   const [paused, pause] = useState(false)
-  const [params, update] = useState(() => parameters(item, preset))
-  const currentPreset = matchingPreset(item, params)
+  const [params, update] = useState(() => initialParams ?? defaults(item))
+  const link = buildLink(siteBase, 'capsule', item, local, lang, params, speed)
+  useEffect(() => {
+    // Avoid excessive History writes while dragging a continuous control.
+    const timer = window.setTimeout(() => syncLabRoute(link), 100)
+    return () => window.clearTimeout(timer)
+  }, [link])
   const [data, apply] = useState(item.data)
   const [action, fire] = useState(0)
   const [version, reset] = useState(0)
@@ -230,7 +236,7 @@ function Lab({ item, hidden, preset }: LabProps) {
         <h2>{item.title[lang]}</h2>
         <span className="dependency">{item.engine}</span>
         <p>{item.description[lang]}</p>
-        <CopyButton title={t.permalink} text={linkFor('capsule', item.id, local, lang, currentPreset)}>
+        <CopyButton title={t.permalink} text={link}>
           <Link2 size={16} aria-hidden />
           <span>{t.permalink}</span>
         </CopyButton>
@@ -311,15 +317,15 @@ function Lab({ item, hidden, preset }: LabProps) {
           }}
         />
       </div>
-      <Delivery item={item} jsx={jsx} theme={local} preset={currentPreset} />
+      <Delivery item={item} jsx={jsx} theme={local} params={params} data={data} speed={speed} />
     </>
   )
 }
-export function LabModal({ item, close, hidden, preset }: LabProps & { close: () => void }) {
+export function LabModal({ item, close, ...settings }: LabProps & { close: () => void }) {
   const { lang, t } = useUI()
   return (
     <Overlay label={item.title[lang] + ' · ' + t.lab} close={close}>
-      <Lab item={item} hidden={hidden} preset={preset} />
+      <Lab item={item} {...settings} />
     </Overlay>
   )
 }

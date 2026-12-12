@@ -43,18 +43,25 @@ await run(async (page) => {
   await page.waitForTimeout(450)
   const first = await resources()
   assert(
-    !first.some((r) => /UavLidar|Hexapod|BoidsSwarm|Turing|FftAcoustic|ScrollLayer|ThinFilm/.test(r)),
+    !first.some((r) =>
+      /UavLidar|Hexapod|BoidsSwarm|Turing|FftAcoustic|ScrollLayer|ThinFilm|CrossDomainIpc|MixedCriticality|TwoStageMmu|SocThermal/.test(
+        r,
+      ),
+    ),
     'offscreen modules loaded eagerly',
   )
-  assert.equal(await page.locator('.status [aria-live]').innerText(), '23 个引擎运行中')
+  assert.equal(await page.locator('.status [aria-live]').innerText(), '27 个引擎运行中')
   assert.equal(
     await page.locator('.repo-link').getAttribute('href'),
     'https://github.com/Baozixu99/OpticVault',
   )
   await page.locator('.actions>button').nth(2).click()
-  assert.equal(await page.locator('.status [aria-live]').innerText(), '23 Engines Active')
+  assert.equal(await page.locator('.status [aria-live]').innerText(), '27 Engines Active')
   await page.locator('.actions>button').nth(2).click()
-  await page.setViewportSize({ width: 1440, height: 3980 })
+  const wallBottom = await page
+    .locator('.wall')
+    .evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom))
+  await page.setViewportSize({ width: 1440, height: wallBottom + 10 })
   await settle()
   await matrix(page)
   async function priority() {
@@ -75,7 +82,7 @@ await run(async (page) => {
     })
   }
   const all = await priority()
-  assert.deepEqual(all, { live: 6, sleeping: 6, order: true })
+  assert.deepEqual(all, { live: 6, sleeping: 8, order: true })
   const cards = page.locator('.card[data-gpu=true]')
   await page.waitForFunction(() =>
     [...document.querySelectorAll('.card[data-gpu=true][data-state=hibernated]')].every((e) => {
@@ -113,7 +120,7 @@ await run(async (page) => {
     await page.locator('.stage canvas').waitFor()
     await page.waitForFunction(
       () =>
-        window.activeGPU() === 1 && document.querySelectorAll('.card[data-state=hibernated]').length === 23,
+        window.activeGPU() === 1 && document.querySelectorAll('.card[data-state=hibernated]').length === 27,
     )
     await page.locator('.close').click()
     await page.mouse.move(2, 2)
@@ -124,7 +131,7 @@ await run(async (page) => {
   // More than six GPU cards fit here. Shifting only the centre, between observer
   // thresholds, must still change the winner set.
   await page.setViewportSize({ width: 1440, height: 2580 })
-  for (const y of [0, 200, 490, 760, 970, 1250]) {
+  for (const y of [0, 200, 490, 760, 970, 1250, 1570, 1900]) {
     await page.evaluate((y) => scrollTo(0, y), y)
     await page.waitForTimeout(390)
     await settle()
@@ -138,10 +145,11 @@ await run(async (page) => {
   await page.mouse.move(1, 1)
   await page.evaluate(() => scrollTo(0, 0))
   const visited = new Set()
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 13; i++) {
     await page.evaluate((i) => {
       const wall = document.querySelector('.wall')
-      scrollTo(0, wall.offsetTop + (i * (wall.offsetHeight + 20)) / 11 - 90)
+      const gap = parseFloat(getComputedStyle(wall).rowGap)
+      scrollTo(0, wall.offsetTop + (i * (wall.offsetHeight + gap)) / 13 - 90)
     }, i)
     await page.waitForTimeout(430)
     const results = await page.evaluate(() =>
@@ -152,9 +160,10 @@ await run(async (page) => {
     )
     for (const id of results) visited.add(id)
   }
-  assert.equal(visited.size, 23)
+  assert.equal(visited.size, 27)
   await page.setViewportSize({ width: 1440, height: 2100 })
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  const stack = page.locator('[data-id=scroll-layer-exploder]')
+  await stack.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 40))
   await settle()
   for (const theme of ['light', 'dark']) {
     await page
@@ -164,14 +173,13 @@ await run(async (page) => {
     await page.waitForTimeout(1800)
     // Capture a real interaction with the five-layer ruler. The wide wall
     // still uses a bounded set of six GPU leases while the observer is focused.
-    const stack = page.locator('[data-id=scroll-layer-exploder]')
     await stack.locator('.card-title').hover()
     await settle()
     await page.waitForTimeout(430)
     const clip = await page.evaluate(() => {
-      const w = document.querySelector('.wall').getBoundingClientRect()
+      const end = document.querySelector('[data-id=procedural-hexapod-gait]').getBoundingClientRect().bottom
       const y = document.querySelector('[data-id=scroll-layer-exploder]').getBoundingClientRect().top
-      return { x: 0, y: Math.floor(y - 10), width: innerWidth, height: Math.ceil(w.bottom - y + 20) }
+      return { x: 0, y: Math.floor(y - 10), width: innerWidth, height: Math.ceil(end - y + 20) }
     })
     assert(clip.y >= 0 && clip.y + clip.height <= 2100)
     if (process.env.CAPTURE === '1')

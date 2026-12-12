@@ -5,6 +5,7 @@ import { run } from './browser.mjs'
 
 const output = process.env.QA_DIR ?? '.qa-reports'
 const registry = JSON.parse(await readFile('public/r/index.json', 'utf8'))
+assert.equal(registry.items.length, 27)
 const id = 'uav-lidar-esdf-planner'
 const shader = 'water-ripples-caustics'
 await mkdir(output, { recursive: true })
@@ -59,6 +60,9 @@ await run(async (page) => {
   await page.waitForFunction(() => +document.querySelector('.stage canvas')?.dataset.rays === 1760)
   const link = await copy('.lab-head .copy')
   assert.equal(link, site + '?capsule=' + id + '&theme=dark&lang=en&preset=2')
+  await page.waitForURL((url) => url.searchParams.get('preset') === '2')
+  assert.equal(new URL(page.url()).searchParams.get('ref'), 'qa')
+  assert.equal(new URL(page.url()).hash, '#example')
   const tabs = el('.tabs button:not(.copy)')
   await tabs.nth(2).click()
   assert.equal(await copy('.tabs .copy'), install(id))
@@ -144,6 +148,16 @@ await run(async (page) => {
           document.querySelector('.tab-options').getBoundingClientRect().right,
       ),
       'Copy overlaps tabs',
+    )
+    assert(
+      await el('.delivery .export').evaluate((button) => {
+        const rect = button.getBoundingClientRect()
+        const tabs = document.querySelector('.delivery .tabs').getBoundingClientRect()
+        return (
+          rect.width > 0 && rect.height > 0 && (rect.left >= tabs.right - 1 || rect.top >= tabs.bottom - 1)
+        )
+      }),
+      'Offline export overlaps tabs at ' + width,
     )
   }
   await page.setViewportSize({ width: 1440, height: 950 })

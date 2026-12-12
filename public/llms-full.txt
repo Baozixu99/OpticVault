@@ -1,6 +1,8 @@
-# OpticVault 2.0 integration manual
+# OpticVault 3.0 integration manual
 
 [GitHub repository](https://github.com/Baozixu99/OpticVault)
+
+In the lab, copy a configured link or iframe, or export a self-contained offline HTML file. Links keep control values and playback speed. Only the downloaded file includes applied data. System timings are simulated.
 
 Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.
 
@@ -1348,5 +1350,161 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/procedural-hexapo
 ~~~tsx
 <div style={{ height: 420 }}>
   <ProceduralHexapodGait theme="dark" duty={0.5} cadence={0.7} diagnostics={true} terrain={13} />
+</div>
+~~~
+
+## 24. CrossDomainIpcRing · Three.js
+
+A four-core Rich OS cluster and an RTOS core exchange messages via two lock-free rings in shared memory. Flood the data ring and track MMIO interrupts and P99 round-trip time on the control ring.
+
+Two simulated lock-free rings carry RT commands and DMA descriptors from both ends. A producer publishes atomic_head after writing each slot. Acknowledgement advances atomic_tail. The inner ring increases batch size at high occupancy and backpressures both senders when full. The outer ring has dedicated interrupt slots. P99 uses the last 128 simulated round trips. JSON accepts 12–64 slots and 1–16 µs transit time per ring.
+
+Drag to orbit. Ctrl / ⌘ + wheel zooms. Click to trigger an RT doorbell.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-ring.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| zoom | number [0.8, 1.8] | 1 | Magnification |
+| rtPeriod | number [2, 8] | 4 | RT period (µs) |
+| bulkRate | number [0.4, 2] | 1 | Data rate (pkt/µs) |
+| flood | boolean | false | Dual Background Flood |
+| data | {lane:'rt' \| 'bulk', slots:number, transitUs:number}[] | sample | Input records |
+| action | number | 0 | Trigger RT Doorbell (increment to trigger) |
+| onZoomChange | (level: number) => void | — | Zoom callback |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <CrossDomainIpcRing theme="dark" bulkRate={1.8} flood={true} />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "lane": "rt",
+    "slots": 32,
+    "transitUs": 4
+  },
+  {
+    "lane": "bulk",
+    "slots": 24,
+    "transitUs": 8
+  }
+]
+~~~
+
+## 25. MixedCriticalityScheduler · Canvas 2D
+
+Flood burst queues and watch adaptive arbitration protect periodic control traffic.
+
+One packet is served per microsecond. Smooth weighted round robin accrues credit by queue depth and raises HC weight under congestion. Each period releases at most three HC packets. Priority after four microseconds bounds response at seven. The log scope plots HC batch peaks and mean LC latency against an 8 µs deadline.
+
+Sweep or tap an LC queue on the left to inject a surge.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/mixed-criticality-scheduler.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| period | number [8, 20] | 12 | HC period (µs) |
+| burstLoad | number [10, 100] | 55 | Burst load (%) |
+| reserve | number [3, 8] | 5 | Base HC weight |
+| action | number | 0 | Inject traffic surge (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <MixedCriticalityScheduler theme="dark" burstLoad={100} period={8} reserve={4} />
+</div>
+~~~
+
+## 26. TwoStageMmuWalker · Canvas 2D
+
+Compare local and random access through the TLB, two radix trees and four coherent caches.
+
+Each of two three-level radix trees consumes two page bits per level. GVA maps through GPA to HPA with the offset intact. An LRU TLB reports hits over 64 lookups. Flushes cancel stale fills. Shared reads and invalidating writes drive the four MESI states shown for the most recent cache line.
+
+Hover or tap the left half for local access, the right for random pages.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/two-stage-mmu-walker.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| tlbCapacity | number [2, 32] | 8 | TLB entries |
+| workingSet | number [8, 64] | 48 | Working set (pages) |
+| locality | number [0, 100] | 75 | Local access (%) |
+| flushInterval | number [0, 12] | 0 | Flush interval (s, 0 off) |
+| action | number | 0 | Flush TLB (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <TwoStageMmuWalker theme="dark" locality={100} workingSet={12} tlbCapacity={16} />
+</div>
+~~~
+
+## 27. SocThermalDiffusion · WebGL2
+
+Follow hot spots across a heterogeneous die as the clock slows to protect the silicon.
+
+Two FBOs alternate steps of ∂T/∂t = ∇·(α∇T) + Q − γ(T − 25°C). Each block conducts differently along x and y. Face fluxes use harmonic means. At the peak junction limit, DVFS reduces voltage and frequency, cutting dynamic power as V²f. The clock recovers 12°C below the limit.
+
+Sweep over a core to add load. Hold to trigger DVFS.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/soc-thermal-diffusion.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| diffusivity | number [0.25, 1.5] | 1 | Diffusivity × |
+| cooling | number [0.4, 1.8] | 1 | Cooling γ |
+| load | number [0.25, 1.8] | 1 | Chip load × |
+| threshold | number [70, 105] | 90 | DVFS limit °C |
+| workload | 'mixed' \| 'compute' \| 'graphics' | mixed | Workload |
+| isotherms | boolean | true | Isotherms |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <SocThermalDiffusion
+    theme="dark"
+    diffusivity={0.65}
+    cooling={0.85}
+    load={1.4}
+    threshold={86}
+    workload="compute"
+  />
 </div>
 ~~~

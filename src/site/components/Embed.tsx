@@ -1,17 +1,29 @@
 import { ArrowUpRight } from 'lucide-react'
 import { useUI } from '../i18n'
-import { linkFor, parameters } from '../routes'
-import type { Entry } from '../../capsules/types'
+import { siteBase } from '../routes'
+import { buildLink } from '../../parameters'
+import type { Entry, Params } from '../../capsules/types'
 import { EngineBoundary } from './EngineBoundary'
 
-export function Embed({ item, preset, hud }: { item: Entry; preset?: number; hud: boolean }) {
+export function Embed({
+  item,
+  initialParams,
+  initialSpeed,
+  hud,
+}: {
+  item: Entry
+  initialParams: Params
+  initialSpeed: number
+  hud: boolean
+}) {
   const { lang, theme, t } = useUI()
   const { Component } = item
   return (
     <main className="embed surface" data-id={item.id} aria-label={item.title[lang]}>
       <EngineBoundary>
         <Component
-          {...parameters(item, preset)}
+          {...initialParams}
+          timeScale={initialSpeed}
           {...(item.data ? { data: item.data } : {})}
           theme={theme}
           lang={lang}
@@ -22,7 +34,7 @@ export function Embed({ item, preset, hud }: { item: Entry; preset?: number; hud
       {hud && (
         <a
           className="embed-mark"
-          href={linkFor('capsule', item.id, theme, lang, preset)}
+          href={buildLink(siteBase, 'capsule', item, theme, lang, initialParams, initialSpeed)}
           aria-label={'OpticVault · ' + t.open}
           target="_blank"
           rel="noopener noreferrer"

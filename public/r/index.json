@@ -417,6 +417,78 @@
       "categories": [
         "physics"
       ]
+    },
+    {
+      "name": "cross-domain-ipc-ring",
+      "type": "registry:component",
+      "title": "Cross-Domain IPC Rings",
+      "description": "A four-core Rich OS cluster and an RTOS core exchange messages via two lock-free rings in shared memory. Flood the data ring and track MMIO interrupts and P99 round-trip time on the control ring.",
+      "dependencies": [
+        "three@^0.182.0"
+      ],
+      "devDependencies": [
+        "@types/three@^0.182.0"
+      ],
+      "files": [
+        {
+          "path": "components/optic-vault/CrossDomainIpcRing.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
+    },
+    {
+      "name": "mixed-criticality-scheduler",
+      "type": "registry:component",
+      "title": "Mixed-Criticality Scheduler",
+      "description": "Flood burst queues and watch adaptive arbitration protect periodic control traffic.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/MixedCriticalityScheduler.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
+    },
+    {
+      "name": "two-stage-mmu-walker",
+      "type": "registry:component",
+      "title": "Two-Stage MMU Walker",
+      "description": "Compare local and random access through the TLB, two radix trees and four coherent caches.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/TwoStageMmuWalker.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "soc-thermal-diffusion",
+      "type": "registry:component",
+      "title": "SoC Heat & DVFS",
+      "description": "Follow hot spots across a heterogeneous die as the clock slows to protect the silicon.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/SocThermalDiffusion.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
     }
   ]
 }
