@@ -2,6 +2,8 @@
 
 > Standalone React 19 simulations. Choose one registry item. Give its parent a width and height.
 
+- [GitHub](https://github.com/Baozixu99/OpticVault)
+
 ## Integration
 
 - [Full manual](https://baozixu99.github.io/OpticVault/llms-full.txt)
@@ -19,3 +21,16 @@
 - [CrystalPrismInjector](https://baozixu99.github.io/OpticVault/r/crystal-prism-injector.json): Three.js · Inject a signal into any of eight domains and inspect their interlinked event clouds.
 - [CurlNoiseOcean](https://baozixu99.github.io/OpticVault/r/curl-noise-ocean.json): Canvas 2D · Thousands of threads reveal a continuous current. Reverse the pointer vortex and watch neighboring streamlines bend around it.
 - [FabrikVerletTentacle](https://baozixu99.github.io/OpticVault/r/fabrik-verlet-tentacle.json): Canvas 2D · An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.
+- [ScrollLayerExploder](https://baozixu99.github.io/OpticVault/r/scroll-layer-exploder.json): Three.js · Scrub through a five-layer compute module and trace optical pulses from the lens array to the silicon base.
+- [SpatialBoidsSwarm](https://baozixu99.github.io/OpticVault/r/spatial-boids-swarm.json): Canvas 2D · A flock of 1,344 birds divides and regroups in three dimensions.
+- [WaterRipplesCaustics](https://baozixu99.github.io/OpticVault/r/water-ripples-caustics.json): WebGL2 · Ripples bend the engraved grid and focus sunlight into shifting threads.
+- [ReactionDiffusionTuring](https://baozixu99.github.io/OpticVault/r/reaction-diffusion-turing.json): WebGL2 · Two reagents beneath the glaze form splitting spots and branching ridges.
+- [RelativisticGravityLens](https://baozixu99.github.io/OpticVault/r/relativistic-gravity-lens.json): WebGL2 · A crystal lens warps the celestial grid. Dark mode reveals multiple images of the accretion disk.
+- [VoronoiCrystalShatter](https://baozixu99.github.io/OpticVault/r/voronoi-crystal-shatter.json): Canvas 2D · Break a brilliant-cut crystal into mirrored shards. Slow time to follow their return.
+- [AerodynamicVerletCloth](https://baozixu99.github.io/OpticVault/r/aerodynamic-verlet-cloth.json): Canvas 2D · A fixed spar anchors the silk as gusts ripple through its warp and weft.
+- [KineticPointcloudMorph](https://baozixu99.github.io/OpticVault/r/kinetic-pointcloud-morph.json): Canvas 2D · Watch 5,600 particles spiral out of one word and spring into the next.
+- [ThinFilmIridescence](https://baozixu99.github.io/OpticVault/r/thin-film-iridescence.json): WebGL2 · Tilt the coated sample to sweep iridescence across microprisms and concentric brush marks.
+- [FftAcousticTerrain](https://baozixu99.github.io/OpticVault/r/fft-acoustic-terrain.json): Three.js · Forty-eight ribbons trace low pulses and upper harmonics as moving ridges across a logarithmic frequency axis.
+- [EmbodiedVlaAffordance](https://baozixu99.github.io/OpticVault/r/embodied-vla-affordance.json): Canvas 2D · Move a hazard or a grasp target to inspect closed-loop motion selection.
+- [UavLidarEsdfPlanner](https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json): Three.js · Fly among pillars and gates. Drop an obstacle to see laser returns, occupied voxels and a revised flight corridor.
+- [ProceduralHexapodGait](https://baozixu99.github.io/OpticVault/r/procedural-hexapod-gait.json): Canvas 2D · Guide a six-legged walker over rolling terrain and inspect its planted tripod contacts.
