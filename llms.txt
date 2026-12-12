@@ -1,0 +1,21 @@
+# OpticVault
+
+> Standalone React 19 simulations. Choose one registry item. Give its parent a width and height.
+
+## Integration
+
+- [Full manual](https://baozixu99.github.io/OpticVault/llms-full.txt)
+- [Registry](https://baozixu99.github.io/OpticVault/r/index.json)
+
+## Capsules
+
+- [OmniModalAstrolabe](https://baozixu99.github.io/OpticVault/r/omni-modal-astrolabe.json): Three.js · Five channels orbit the fusion core. Enter the core to inspect each channel’s mean signal strength.
+- [IKParticleCyclist](https://baozixu99.github.io/OpticVault/r/ik-particle-cyclist.json): Canvas 2D · A cycling pelican built from thousands of particles keeps both feet locked to opposing pedals.
+- [NavierStokesFluid](https://baozixu99.github.io/OpticVault/r/navier-stokes-fluid.json): WebGL2 · Twin spiraling jets release three dyes. Direct their flow with the speed and direction of a gesture.
+- [LiquidGlassMetrics](https://baozixu99.github.io/OpticVault/r/liquid-glass-metrics.json): SVG + Canvas · Compare each channel’s historical samples with its latest reading.
+- [RaymarchedMetaballs](https://baozixu99.github.io/OpticVault/r/raymarched-metaballs.json): WebGL2 · Draw out a liquid bridge and watch refracted studio lights bend across its surface.
+- [OrbitalTelemetryGlobe](https://baozixu99.github.io/OpticVault/r/orbital-telemetry-globe.json): Three.js · Trace node load and intercontinental packets on a spherical point lattice.
+- [SpatialClipWipe](https://baozixu99.github.io/OpticVault/r/spatial-clip-wipe.json): Canvas 2D · Drag a diagonal light curtain across a wave machine to turn CAD linework into luminous orbits.
+- [CrystalPrismInjector](https://baozixu99.github.io/OpticVault/r/crystal-prism-injector.json): Three.js · Inject a signal into any of eight domains and inspect their interlinked event clouds.
+- [CurlNoiseOcean](https://baozixu99.github.io/OpticVault/r/curl-noise-ocean.json): Canvas 2D · Thousands of threads reveal a continuous current. Reverse the pointer vortex and watch neighboring streamlines bend around it.
+- [FabrikVerletTentacle](https://baozixu99.github.io/OpticVault/r/fabrik-verlet-tentacle.json): Canvas 2D · An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.

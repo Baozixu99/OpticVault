@@ -1,0 +1,693 @@
+# OpticVault 1.0 integration manual
+
+Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.
+
+Installation uses a configured shadcn project. Import the default export from the installed file, adjusting its path to your component alias. Use WebGL2 for Three.js and shader capsules. The wind tunnel probes framebuffer support at runtime and can fall back to packed textures or a CPU solve.
+
+Use light for alpha-composited jewel tones and ink absorption, dark for emissive edges. Set runState to active for pointer input, ambient for a 30 Hz budget with maxDpr 1.25, paused for hidden tabs. Before unmounting an offscreen viewport, capture the canvas if needed. Recreate it on return. Telemetry is sampled at half-second intervals. Keep data arrays stable and immutable. Increment action to emit a discrete event.
+
+## 1. OmniModalAstrolabe · Three.js
+
+Five channels orbit the fusion core. Enter the core to inspect each channel’s mean signal strength.
+
+Polar strips at five inclinations encode sound, frames, poses, tokens and agents. A quadratic Bézier beam follows a moving node each frame. Refracted view rays and Fresnel reflectance shade the facets.
+
+Drag to rotate, select a node to inject, Ctrl / ⌘ + wheel to zoom.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/omni-modal-astrolabe.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| zoom | number [1, 3] | 1 | Zoom level |
+| spin | number [-0.4, 0.4] | 0.055 | Spin (rad/s) |
+| amplitude | number [0, 1.7] | 1 | Wave amplitude |
+| facets | number [0, 1] | 0.67 | Facet density |
+| coreColor | string (#RRGGBB) | #346bff | Core tint |
+| data | { label: string; track: 'audio' \| 'video' \| 'spatial' \| 'text' \| 'agent'; strength: number }[] | sample | Input records |
+| action | number | 0 | Inject signal (increment to trigger) |
+| onZoomChange | (level: number) => void | — | Zoom callback |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <OmniModalAstrolabe
+    theme="dark"
+    spin={-0.14}
+    amplitude={1.66}
+    facets={0.9}
+    coreColor="#792bee"
+  />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "label": "Vox 01",
+    "track": "audio",
+    "strength": 0.9
+  },
+  {
+    "label": "Frame 02",
+    "track": "video",
+    "strength": 0.91
+  },
+  {
+    "label": "Pose 03",
+    "track": "spatial",
+    "strength": 0.84
+  },
+  {
+    "label": "Token 04",
+    "track": "text",
+    "strength": 0.82
+  },
+  {
+    "label": "Agent 05",
+    "track": "agent",
+    "strength": 0.97
+  },
+  {
+    "label": "Wave 06",
+    "track": "audio",
+    "strength": 0.56
+  },
+  {
+    "label": "Frame 07",
+    "track": "video",
+    "strength": 0.7
+  },
+  {
+    "label": "Map 08",
+    "track": "spatial",
+    "strength": 0.54
+  },
+  {
+    "label": "OCR 09",
+    "track": "text",
+    "strength": 0.65
+  },
+  {
+    "label": "Agent 10",
+    "track": "agent",
+    "strength": 0.72
+  }
+]
+~~~
+
+## 2. IKParticleCyclist · Canvas 2D
+
+A cycling pelican built from thousands of particles keeps both feet locked to opposing pedals.
+
+The law of cosines locates both knees from crank pins offset by 180°. The road follows wheel arc length and the chain slides along common sprocket tangents. Moving-frame springs use separate stiffness and damping for the rigid frame, feather layers and wake.
+
+Sweep across the feathers. Toggle the rig to inspect the pedals.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/ik-particle-cyclist.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| cadence | number [12, 120] | 62 | Cadence (rpm) |
+| repulsion | number [0, 3] | 1 | Repulsion |
+| recovery | number [5, 30] | 15 | Spring frequency |
+| accent | string (#RRGGBB) | #f06524 | Bill and feet |
+| skeleton | boolean | false | IK skeleton |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <IKParticleCyclist
+    theme="dark"
+    cadence={105}
+    repulsion={2.2}
+    recovery={10}
+    accent="#ed2468"
+  />
+</div>
+~~~
+
+## 3. NavierStokesFluid · WebGL2
+
+Twin spiraling jets release three dyes. Direct their flow with the speed and direction of a gesture.
+
+Semi-Lagrangian midpoint transport advects momentum and dye. Vorticity confinement recovers small eddies and 18 Jacobi steps solve the pressure projection. GPU allocations fall back to RGBA16F, packed RGBA8 or a CPU grid. The ink uses Beer–Lambert transmission or emits plasma in the dark.
+
+Sweep to inject dye and momentum
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/navier-stokes-fluid.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| vorticity | number [0, 55] | 11 | Vorticity |
+| jetSpeed | number [0.2, 2] | 1 | Jet speed |
+| persistence | number [0.3, 3] | 1.3 | Dye half-life (s) |
+| radius | number [0.02, 0.18] | 0.075 | Brush radius |
+| jets | boolean | true | Twin jets |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <NavierStokesFluid
+    theme="dark"
+    vorticity={43}
+    jetSpeed={1.55}
+    persistence={0.8}
+    radius={0.05}
+  />
+</div>
+~~~
+
+## 4. LiquidGlassMetrics · SVG + Canvas
+
+Compare each channel’s historical samples with its latest reading.
+
+Each channel keeps up to 52 samples. Its rightmost bar follows the latest value with a damped spring. Offset specular bands across the columns, filtered halos and inset glass sleeves model reflection and transmission.
+
+Hover to magnify a channel, edit its data or refresh the pulse.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/liquid-glass-metrics.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| frequency | number [0.1, 3] | 1 | Pulse rate |
+| stiffness | number [50, 420] | 190 | Stiffness |
+| glow | number [0, 1] | 0.65 | Bloom |
+| bars | number [12, 52] | 26 | History samples |
+| data | { label: string; value: number; change: number; color: string; history?: number[] }[] | sample | Input records |
+| action | number | 0 | Refresh pulse (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <LiquidGlassMetrics theme="dark" frequency={1.6} stiffness={110} glow={0.4} bars={44} />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "label": "GPU",
+    "value": 84,
+    "change": 8.2,
+    "color": "#2563eb",
+    "history": [
+      36,
+      50,
+      62,
+      51,
+      38,
+      46,
+      71,
+      66,
+      48,
+      31,
+      42,
+      78,
+      89,
+      73,
+      47,
+      56,
+      62,
+      76,
+      90,
+      83,
+      66,
+      49,
+      65,
+      80
+    ]
+  },
+  {
+    "label": "NPU",
+    "value": 68,
+    "change": 4.7,
+    "color": "#8545f6",
+    "history": [
+      61,
+      78,
+      88,
+      72,
+      54,
+      64,
+      57,
+      48,
+      40,
+      48,
+      62,
+      80,
+      74,
+      59,
+      52,
+      71,
+      84,
+      78,
+      64,
+      40,
+      27,
+      36,
+      49,
+      63
+    ]
+  },
+  {
+    "label": "RAM",
+    "value": 57,
+    "change": -2.4,
+    "color": "#06a39d",
+    "history": [
+      39,
+      56,
+      78,
+      84,
+      63,
+      55,
+      28,
+      24,
+      35,
+      52,
+      71,
+      49,
+      34,
+      53,
+      62,
+      48,
+      35,
+      40,
+      72,
+      82,
+      68,
+      55,
+      45,
+      51
+    ]
+  }
+]
+~~~
+
+## 5. RaymarchedMetaballs · WebGL2
+
+Draw out a liquid bridge and watch refracted studio lights bend across its surface.
+
+Polynomial smooth unions fuse eight sphere fields. Tetrahedral differences estimate the normal. Each wavelength traces its own exit and a possible internal reflection, mixed with studio highlights by Fresnel reflectance. Dark mode models iridescent metal. Without WebGL2, rays march on a smaller CPU grid.
+
+Move to steer the lead droplet
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/raymarched-metaballs.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| fusion | number [0.04, 0.65] | 0.3 | Fusion width |
+| excursion | number [0.4, 1.4] | 1 | Excursion |
+| ior | number [1.08, 1.8] | 1.38 | Refractive index |
+| dispersion | number [0, 0.07] | 0.019 | Dispersion |
+| tint | string (#RRGGBB) | #3978ff | Crystal tint |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <RaymarchedMetaballs
+    theme="dark"
+    fusion={0.44}
+    excursion={0.68}
+    ior={1.59}
+    dispersion={0.036}
+    tint="#8947ff"
+  />
+</div>
+~~~
+
+## 6. OrbitalTelemetryGlobe · Three.js
+
+Trace node load and intercontinental packets on a spherical point lattice.
+
+A Fibonacci sphere distributes 4,608 samples. Polygon parity separates land from sea. Consecutive records form a closed tour. Piecewise quadratic Béziers in great-circle planes grow from each origin, with tapered trails following each packet. A broadcast front sweeps the globe at constant angular speed.
+
+Drag the globe, hover for load, click a city to broadcast.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/orbital-telemetry-globe.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| spin | number [-0.4, 0.4] | 0.088 | Spin (rad/s) |
+| altitude | number [0.1, 1] | 0.65 | Arc altitude |
+| packetSpeed | number [0.05, 1.2] | 0.35 | Packet rate |
+| landColor | string (#RRGGBB) | #1855d8 | Land tint |
+| graticule | boolean | true | Graticule |
+| data | { city: string; lat: number; lon: number; load: number }[] | sample | Input records |
+| action | number | 0 | Broadcast pulse (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <OrbitalTelemetryGlobe
+    theme="dark"
+    spin={0.05}
+    altitude={0.89}
+    packetSpeed={0.23}
+    landColor="#6430d6"
+    graticule={false}
+  />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "city": "London",
+    "lat": 51.51,
+    "lon": -0.13,
+    "load": 82
+  },
+  {
+    "city": "New York",
+    "lat": 40.71,
+    "lon": -74.01,
+    "load": 70
+  },
+  {
+    "city": "Paris",
+    "lat": 48.86,
+    "lon": 2.35,
+    "load": 92
+  },
+  {
+    "city": "São Paulo",
+    "lat": -23.55,
+    "lon": -46.63,
+    "load": 66
+  },
+  {
+    "city": "Lagos",
+    "lat": 6.45,
+    "lon": 3.39,
+    "load": 89
+  },
+  {
+    "city": "Istanbul",
+    "lat": 41.01,
+    "lon": 28.98,
+    "load": 62
+  },
+  {
+    "city": "Singapore",
+    "lat": 1.35,
+    "lon": 103.82,
+    "load": 95
+  },
+  {
+    "city": "Cape Town",
+    "lat": -33.92,
+    "lon": 18.42,
+    "load": 45
+  },
+  {
+    "city": "Sydney",
+    "lat": -33.87,
+    "lon": 151.21,
+    "load": 56
+  },
+  {
+    "city": "Shanghai",
+    "lat": 31.23,
+    "lon": 121.47,
+    "load": 98
+  },
+  {
+    "city": "Seattle",
+    "lat": 47.61,
+    "lon": -122.32,
+    "load": 73
+  },
+  {
+    "city": "Tokyo",
+    "lat": 35.68,
+    "lon": 139.69,
+    "load": 64
+  },
+  {
+    "city": "Dubai",
+    "lat": 25.2,
+    "lon": 55.27,
+    "load": 47
+  },
+  {
+    "city": "Reykjavík",
+    "lat": 64.15,
+    "lon": -21.94,
+    "load": 54
+  }
+]
+~~~
+
+## 7. SpatialClipWipe · Canvas 2D
+
+Drag a diagonal light curtain across a wave machine to turn CAD linework into luminous orbits.
+
+Two counter-propagating modes drive five bearings. Both Canvas clips share one set of axle and crank coordinates. Live dimensions measure horizontal pin spacing, hub radius and crank angle. A 1.55-second analytic history drives the luminous trails.
+
+Drag the curtain. Release to resume the sweep.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/spatial-clip-wipe.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| amplitude | number [0, 1] | 0.76 | Wave amplitude |
+| frequency | number [0.1, 2.5] | 1 | Drive rate |
+| sweep | number [0, 2] | 0.64 | Sweep rate |
+| tilt | number [0, 0.75] | 0.31 | Curtain slope |
+| dimensionLines | boolean | true | Dimensions and angles |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <SpatialClipWipe
+    theme="dark"
+    amplitude={1}
+    frequency={1.86}
+    sweep={0.28}
+    tilt={0.48}
+    dimensionLines={false}
+  />
+</div>
+~~~
+
+## 8. CrystalPrismInjector · Three.js
+
+Inject a signal into any of eight domains and inspect their interlinked event clouds.
+
+Each of eight domains contains 24 instanced events. Refracted eye rays shade the facets. The emitter is back-projected from the card into world space, targeting a rotating anchor every frame. Impact releases a spherical pressure front, directional rings and damped recoil in the local cloud. Close inspection fades the shell and pushes events apart radially.
+
+Drag to rotate, tap the card or a node to fire, Ctrl / ⌘ + wheel to enter.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/crystal-prism-injector.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| zoom | number [1, 3] | 1 | Zoom level |
+| spin | number [-0.75, 0.75] | 0.23 | Spin (rad/s) |
+| autoScan | boolean | true | Auto scan |
+| scanTime | number [2, 10] | 3.8 | Scan period (s) |
+| spread | number [0.05, 2] | 1.32 | Cloud repulsion |
+| facets | number [0, 1] | 0.47 | Facet density |
+| coreColor | string (#RRGGBB) | #456eff | Prism tint |
+| data | { label: string; strength: number }[] (8 domains) | sample | Input records |
+| action | number | 0 | Inject beam (increment to trigger) |
+| onZoomChange | (level: number) => void | — | Zoom callback |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <CrystalPrismInjector
+    theme="dark"
+    spin={-0.38}
+    scanTime={2.3}
+    spread={1.54}
+    facets={0.68}
+    coreColor="#702ae5"
+  />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  {
+    "label": "Audio",
+    "strength": 0.82
+  },
+  {
+    "label": "Vision",
+    "strength": 0.91
+  },
+  {
+    "label": "Spatial",
+    "strength": 0.69
+  },
+  {
+    "label": "Text",
+    "strength": 0.74
+  },
+  {
+    "label": "Agent",
+    "strength": 0.97
+  },
+  {
+    "label": "Motion",
+    "strength": 0.72
+  },
+  {
+    "label": "Reason",
+    "strength": 0.93
+  },
+  {
+    "label": "Sensor",
+    "strength": 0.73
+  }
+]
+~~~
+
+## 9. CurlNoiseOcean · Canvas 2D
+
+Thousands of threads reveal a continuous current. Reverse the pointer vortex and watch neighboring streamlines bend around it.
+
+Three octaves of 2D Perlin noise drive a moving stream function. Central differences supply the tangents of a bicubic interpolant. Rotating its gradient yields a divergence-free velocity field. Midpoint integration and a fading framebuffer draw streamlines with Beer–Lambert ink colors or emissive light.
+
+Move to stir the current
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/curl-noise-ocean.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| turbulence | number [0.15, 1.8] | 1 | Turbulence |
+| drift | number [-0.6, 0.6] | 0.21 | Drift |
+| trail | number [0.12, 1.2] | 0.54 | Trail duration (s) |
+| polarity | 'clockwise' \| 'reverse' \| 'dipole' | clockwise | Pointer field |
+| vectorGrid | boolean | false | Vector grid |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <CurlNoiseOcean
+    theme="dark"
+    turbulence={1.5}
+    drift={-0.36}
+    trail={0.32}
+    polarity="reverse"
+  />
+</div>
+~~~
+
+## 10. FabrikVerletTentacle · Canvas 2D
+
+An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.
+
+FABRIK alternates tip and base constraints while preserving link lengths and limiting each bend. Bearing arcs show relative rotation. The tapered silk uses 120 Hz Verlet steps with nine mass-weighted relaxation passes. Its trace records actual tip positions after the arm stops.
+
+Guide the tip, then stop abruptly to see the ribbons whip.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/fabrik-verlet-tentacle.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| links | number [8, 12] | 10 | Links |
+| bendLimit | number [26, 96] | 54 | Bend limit (°) |
+| gravity | number [0, 2] | 0.73 | Gravity |
+| wind | number [-1.5, 1.5] | 0.72 | Crosswind |
+| tracking | number [2, 20] | 9 | Tracking rate |
+| showPath | boolean | false | Lissajous path |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <FabrikVerletTentacle
+    theme="dark"
+    links={12}
+    bendLimit={75}
+    gravity={0.38}
+    wind={-1.24}
+    tracking={15}
+  />
+</div>
+~~~
