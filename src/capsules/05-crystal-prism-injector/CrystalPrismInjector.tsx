@@ -9,6 +9,7 @@ export type CrystalPrismInjectorProps = {
   lang?: 'zh' | 'en'
   timeScale?: number
   maxDpr?: number
+  onReady?: () => void
   onTelemetry?: (stats: { fps: number; metric: string }) => void
   data?: PrismSignal[]
   action?: number
@@ -82,8 +83,38 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
   useLayoutEffect(() => {
     const host = container.current!
     const tip = tooltip.current!
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
-    const canvas = renderer.domElement
+    const canvas = document.createElement('canvas')
+    const options = { alpha: true, antialias: true, preserveDrawingBuffer: true }
+    const context = canvas.getContext('webgl2', options) as WebGL2RenderingContext | null
+    scanner.current!.hidden = !context
+    labels.current!.hidden = !context
+    if (!context) {
+      const note = document.createElement('div')
+      note.setAttribute('role', 'status')
+      Object.assign(note.style, {
+        height: '100%',
+        display: 'grid',
+        placeItems: 'center',
+        textAlign: 'center',
+        padding: '0 16px',
+        color: props.theme === 'dark' ? '#c7e0ff' : '#2a4271',
+      })
+      host.prepend(note)
+      refresh.current = () => {
+        note.textContent =
+          input.current.lang === 'en'
+            ? 'WebGL2 is unavailable. Enable graphics acceleration to use this instrument.'
+            : 'WebGL2 不可用，请启用图形加速后重试。'
+        note.style.color = input.current.theme === 'dark' ? '#c7e0ff' : '#2a4271'
+      }
+      refresh.current()
+      input.current.onReady?.()
+      return () => {
+        refresh.current = () => {}
+        note.remove()
+      }
+    }
+    const renderer = new THREE.WebGLRenderer({ canvas, context, ...options })
     Object.assign(canvas.style, {
       display: 'block',
       width: '100%',
@@ -135,6 +166,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         varying vec3 ink;
         void main(){
           ink=tint;
+          if(diameter<=0.){gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; return;}
           vec4 mv=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*mv;
           gl_PointSize=clamp(diameter*scale/max(.01,-mv.z),1.,300.);
@@ -164,8 +196,8 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         float d=clamp(3.7*r,0.,1.);
         float surface=1.-smoothstep(.23,.285,r);
         float glint=exp(-260.*dot(p+vec2(.075,.09),p+vec2(.075,.09)));
-        float halo=exp(-5.*r*r)*(.32+.12*dark);
-        vec3 color=ink*(1.07-.44*d+.57*dark-.64*p.y)+vec3(.14,.17,.23)*(1.-d)+glint;
+        float halo=exp(-5.*r*r)*(.28+.08*dark);
+        vec3 color=ink*(1.07-.44*d+.18*dark-.64*p.y)+vec3(.14,.17,.23)*(1.-d)+glint;
         color+=.62*smoothstep(.76,.98,d)*surface;
         gl_FragColor=vec4(mix(ink,color,surface),max(surface,halo));
       }
@@ -185,33 +217,50 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       projection.copy(v).project(camera)
       return { x: ((projection.x + 1) * width) / 2, y: ((1 - projection.y) * height) / 2, z: projection.z }
     }
-    let picked = -1
-    function focus(candidates: THREE.Vector3[], label: (i: number) => string) {
-      let distance = 18
-      picked = -1
-      if (!drag && px >= 0 && input.current.runState !== 'ambient') {
-        for (let i = 0; i < candidates.length; i++) {
-          const { x, y, z } = project(candidates[i])
-          const d = Math.hypot(px - x, py - y)
-          if (Math.abs(z) < 1 && d < distance) {
-            distance = d
-            picked = i
-          }
+    let picked = -1,
+      pressed = -1,
+      pointer = -1
+    let candidates: THREE.Vector3[] = []
+    // Resolve the press against the projected frame. Hover state is cleared
+    // during a drag, and touch pointers can press before the first hover.
+    function pick() {
+      let distance = 18,
+        winner = -1
+      for (let i = 0; i < candidates.length; i++) {
+        const { x, y, z } = project(candidates[i])
+        const d = Math.hypot(px - x, py - y)
+        if (Math.abs(z) < 1 && d < distance) {
+          distance = d
+          winner = i
         }
       }
+      return winner
+    }
+    function focus(positions: THREE.Vector3[], label: (i: number) => string) {
+      candidates = positions
+      picked = !drag && px >= 0 && (input.current.runState ?? 'active') === 'active' ? pick() : -1
       canvas.style.cursor = drag ? 'grabbing' : picked >= 0 ? 'pointer' : 'grab'
       tip.hidden = picked < 0
-      if (picked >= 0) {
-        const { x, y } = project(candidates[picked])
-        const text = label(picked)
-        if (tip.textContent !== text) tip.textContent = text
-        tip.style.transform =
-          'translate(' +
-          clamp(x + 13, 0, width - tip.offsetWidth - 3) +
-          'px,' +
-          clamp(y - 32, 3, height - 30) +
-          'px)'
+      tipBounds = undefined
+      if (picked < 0) return
+      const { x, y } = project(candidates[picked])
+      const text = label(picked)
+      if (tip.textContent !== text) tip.textContent = text
+      const w = tip.offsetWidth,
+        h = tip.offsetHeight
+      let left = clamp(x + w + 20 > width ? x - w - 13 : x + 13, 5, Math.max(5, width - w - 5))
+      let top = clamp(y - h - 7 < 5 ? y + 11 : y - h - 7, 5, Math.max(5, height - h - 5))
+      if (left + w + 7 > cardLeft && top < cardBottom + 7) {
+        const leftSide = cardLeft - w - 9
+        if (leftSide >= 5) left = leftSide
+        else if (cardBottom + h + 12 <= height) top = cardBottom + 8
+        else {
+          tip.hidden = true
+          return
+        }
       }
+      tipBounds = { left, top, w, h }
+      tip.style.transform = 'translate(' + left + 'px,' + top + 'px)'
     }
     function rotate(x: number, y: number) {
       rig.rotateOnWorldAxis(new V(0, 1, 0), x)
@@ -219,7 +268,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
     }
     let travel = 0
     function move(e: PointerEvent) {
-      if (input.current.runState === 'paused') return
+      if (input.current.runState === 'paused' || (drag && pointer !== e.pointerId)) return
       const rect = canvas.getBoundingClientRect()
       const x = e.clientX - rect.left,
         y = e.clientY - rect.top
@@ -236,15 +285,29 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       py = y
     }
     function down(e: PointerEvent) {
-      if (e.button !== 0 || input.current.runState === 'paused') return
+      if (drag || e.button !== 0 || input.current.runState === 'paused') return
       move(e)
+      pointer = e.pointerId
+      pressed = pick()
       drag = true
       travel = velocityX = velocityY = 0
       canvas.setPointerCapture(e.pointerId)
     }
     function up(e: PointerEvent) {
-      if (drag && e.type === 'pointerup' && travel < 5) fire(picked)
+      if (pointer !== e.pointerId) return
+      if (
+        drag &&
+        e.type === 'pointerup' &&
+        travel < 5 &&
+        Math.hypot(
+          e.clientX - canvas.getBoundingClientRect().left - px,
+          e.clientY - canvas.getBoundingClientRect().top - py,
+        ) < 5 &&
+        input.current.runState !== 'paused'
+      )
+        fire(pressed)
       drag = false
+      pointer = pressed = -1
     }
     function leave() {
       px = py = -1000
@@ -255,6 +318,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       pointerdown: down,
       pointerup: up,
       pointercancel: up,
+      lostpointercapture: up,
       pointerleave: leave,
     }
     for (const [key, fn] of Object.entries(events)) canvas.addEventListener(key, fn as EventListener)
@@ -465,6 +529,23 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       blend.add(halo.material)
       return halo
     })
+    // The sphere gives the strike a continuous silhouette from any angle.
+    // Expansion is normal to the incoming beam, centred on the moving anchor.
+    const impact = { value: new THREE.Color() },
+      energy = { value: 0 }
+    const shock = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 48, 28),
+      shade(
+        'varying vec3 norm,eye;void main(){vec4 p=modelViewMatrix*vec4(position,1.);norm=normalMatrix*normal;eye=-p.xyz;gl_Position=projectionMatrix*p;}',
+        'varying vec3 norm,eye;uniform vec3 impact;uniform float energy;void main(){float rim=pow(1.-abs(dot(normalize(norm),normalize(eye))),2.5);gl_FragColor=vec4(mix(impact,vec3(1.),.58*rim),energy*(.064+rim));}',
+        { impact, energy },
+      ),
+    )
+    shock.material.side = THREE.FrontSide
+    shock.renderOrder = 12
+    scene.add(shock)
+    const aim = new V(),
+      front = new V(0, 0, 1)
     const ray = new THREE.QuadraticBezierCurve3()
     const waypoint = new V()
     function flash(
@@ -475,7 +556,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       bend: number,
     ) {
       const progress = age / 0.97
-      trail.cloud.visible = progress < 1.84
+      trail.cloud.visible = progress >= 0 && progress < 1.84
       if (trail.cloud.visible) {
         ray.v0.copy(origin)
         ray.v1.lerpVectors(origin, destination, 0.5)
@@ -486,7 +567,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
           const fraction = i / 96
           const t = progress - 0.82 * fraction
           ray.getPoint(clamp(t, 0, 1), waypoint)
-          const wobble = 0.045 * fraction
+          const wobble = 0.045 * fraction * Math.sin(Math.PI * clamp(t, 0, 1))
           trail.xyz.setXYZ(
             i,
             waypoint.x + Math.sin(i * 21 + age * 9) * wobble,
@@ -498,6 +579,15 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         }
         trail.update()
       }
+      const ageAfterHit = age - 0.97
+      shock.visible = ageAfterHit >= 0 && ageAfterHit < 0.91
+      if (shock.visible) {
+        const u = ageAfterHit / 0.91
+        impact.value.copy(color)
+        energy.value = (1 - u) ** 1.4
+        shock.position.copy(destination)
+        shock.scale.setScalar(0.1 + 0.83 * Math.sqrt(u))
+      }
       ripples.forEach((halo, index) => {
         const life = (age - 0.97 - index * 0.18) / 0.96
         halo.visible = life > 0 && life < 1
@@ -506,17 +596,33 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
           halo.material.color.copy(color).convertSRGBToLinear()
           halo.material.opacity = 0.94 * (1 - life)
           halo.scale.setScalar(0.095 + 0.68 * Math.sqrt(life))
-          halo.rotation.set(index * 0.46, -index * 0.36, 0)
+          aim.subVectors(destination, ray.v1).normalize()
+          halo.quaternion.setFromUnitVectors(front, aim)
+          halo.rotateX((index - 1) * 0.72)
+          halo.rotateY((index - 1) * 0.38)
         }
       })
     }
     function lens(p: { zoom?: number }, dt: number) {
       if (lastZoom !== (p.zoom ?? 1)) target = lastZoom = p.zoom ?? 1
-      level += (clamp(target, 1, 3) - level) * (1 - Math.exp(-6 * dt))
+      level +=
+        (clamp(target, 1, 3) - level) * (input.current.runState === 'paused' ? 1 : 1 - Math.exp(-6 * dt))
       const close = THREE.MathUtils.smoothstep(level, 2, 3)
       const half = 3.17 - 1.15 * Math.min(1, level - 1) - 0.35 * close
       camera.position.z = 11 - 5.18 * Math.min(1, level - 1) - 4.25 * close
-      camera.fov = (2 * Math.atan(half / (camera.position.z * Math.min(camera.aspect, 1))) * 180) / Math.PI
+      // Tilt the principal ray downward on compact viewports. A projected
+      // dial at overview depth must clear the scanner's bottom-left corner.
+      const nearestX = Math.max(0, cardLeft - width / 2 - 12)
+      const above = height / 2 - cardBottom - 9
+      const dialRadius = 0.472 * Math.min(width, height)
+      const needed =
+        nearestX < dialRadius ? Math.max(0, Math.sqrt(dialRadius ** 2 - nearestX ** 2) - above) : 0
+      const topInset =
+        Math.min(height * 0.42, cardBottom + 9, 1.14 * needed) * (1 - THREE.MathUtils.smoothstep(level, 1, 2))
+      camera.fov =
+        (2 * Math.atan(half / (camera.position.z * Math.min(camera.aspect, 1 - topInset / height))) * 180) /
+        Math.PI
+      camera.setViewOffset(width, height, 0, -topInset / 2, width, height)
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
       scale.value = (dpr * height * camera.projectionMatrix.elements[5]) / 2
@@ -593,7 +699,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.56,
+        opacity: 0.44,
         depthWrite: false,
       }),
     )
@@ -610,16 +716,19 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       const focus = 1 + 0.06 * close
       // Each event samples one local spiral; separation rises with the lens depth.
       for (let k = 0; k < 8; k++) {
+        const hitAge = Math.max(0, t - fired - 0.97)
+        const kick = k === hit ? 0.23 * Math.sin(hitAge * 13) * Math.exp(-hitAge * 4) : 0
         const anchor = anchors[k],
           ink = palette[k],
           a = (k * tau) / 8
         const beat = 0.07 * Math.sin(t * 1.8 + k)
         const radius = (0.77 + beat) * focus
         anchor.set(radius * Math.cos(a), vertical[k] + beat, radius * Math.sin(a))
-        const glow = k === picked || k === active ? 0.24 : 0
+        const strike = k === hit ? Math.exp(-((time.value - fired - 0.97) ** 2) * 80) : 0
+        const glow = (k === picked || k === active ? 0.24 : 0) + strike * 0.34
         spheres.xyz.setXYZ(k, anchor.x, anchor.y, anchor.z)
         spheres.diameter.setX(k, (0.84 + 0.32 * data[k].strength + glow + beat) * (1 - 0.13 * dark.value))
-        spheres.tint.setXYZ(k, ink.r, ink.g, ink.b)
+        spheres.tint.setXYZ(k, ink.r + 0.65 * strike, ink.g + 0.65 * strike, ink.b + 0.65 * strike)
         world[k].copy(anchor).applyMatrix4(core.matrixWorld)
         const tint = ink
         for (let j = 0; j < 24; j++) {
@@ -627,7 +736,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
           const phi = 2.399 * j + t * 0.31 + a
           const z = 1 - (j + 0.5) / 12,
             r = Math.sqrt(1 - z * z)
-          const expansion = (0.17 + 0.24 * (0.5 + 0.5 * Math.cos(i * 47.1))) * (1 + spread * close)
+          const expansion = (0.17 + 0.24 * (0.5 + 0.5 * Math.cos(i * 47.1))) * (1 + spread * close) + kick
           dot.position
             .set(r * Math.cos(phi), z, r * Math.sin(phi))
             .multiplyScalar(expansion)
@@ -658,33 +767,55 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       }
       wires.needsUpdate = wireTint.needsUpdate = true
     }
-    // Reject colliding labels, reserving clear space for the scanner in the top right.
+    type Box = { left: number; top: number; w: number; h: number }
+    let tipBounds: Box | undefined
+    let cardLeft = 0,
+      cardBottom = 0,
+      cardY = 0
+    // The scanner and live tooltip have priority. Project each event into
+    // client space, then choose a free quadrant or suppress its label.
     function annotate(close: number) {
-      const occupied: { x: number; y: number }[] = []
+      const occupied: Box[] = [{ left: cardLeft - 5, top: 0, w: width - cardLeft + 5, h: cardBottom }]
+      if (tipBounds) occupied.push(tipBounds)
+      const w = 98,
+        h = 24
       chips.forEach((chip, k) => {
         const { x, y, z } = project(world[k])
-        const left = x + 15,
-          top = y - 43
-        chip.hidden =
-          close < 0.42 ||
-          Math.abs(z) > 1 ||
-          left < 4 ||
-          left + 100 >= width ||
-          top < 4 ||
-          top > height - 28 ||
-          (top < 96 && left + 100 > width - 174) ||
-          occupied.some((r) => Math.abs(r.x - left) < 100 && Math.abs(r.y - top) < 26)
-        if (!chip.hidden) {
-          chip.style.transform = 'translate(' + left + 'px,' + top + 'px)'
-          occupied.push({ x: left, y: top })
+        if (close < 0.42 || k === picked || Math.abs(z) > 1 || x < 0 || x > width || y < 0 || y > height) {
+          chip.hidden = true
+          return
         }
+        for (const [left, top] of [
+          [x + 15, y - 43],
+          [x - w - 15, y - 43],
+          [x + 15, y + 15],
+          [x - w - 15, y + 15],
+        ]) {
+          if (left < 6 || left + w > width - 6 || top < 6 || top + h > height - 6) continue
+          if (
+            occupied.some(
+              (r) =>
+                left < r.left + r.w + 6 &&
+                left + w + 6 > r.left &&
+                top < r.top + r.h + 6 &&
+                top + h + 6 > r.top,
+            )
+          )
+            continue
+          chip.hidden = false
+          chip.style.transform = 'translate(' + left + 'px,' + top + 'px)'
+          occupied.push({ left, top, w, h })
+          return
+        }
+        chip.hidden = true
       })
     }
     const origin = new V()
-    let cardLeft = 0,
-      cardY = 0,
-      oldWidth = 0
     function draw(p: CrystalPrismInjectorProps, dt: number) {
+      // Read before mutating any styles, including on text zoom or resize.
+      cardLeft = card.offsetLeft
+      cardBottom = card.offsetTop + card.offsetHeight
+      cardY = card.offsetTop + card.offsetHeight * 0.5
       const close = lens(p, dt)
       if (!drag) rig.rotateY((p.spin ?? 0.23) * dt)
       core.rotation.set(0.21 * Math.sin(time.value * 0.51) + 0.1, 0.23, -0.17)
@@ -718,11 +849,6 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       }
       beam.style.transform = 'scaleX(' + phase + ')'
       // Back-project the left midpoint of the HTML emitter to the world z=0 plane.
-      if (width !== oldWidth) {
-        oldWidth = width
-        cardLeft = card.offsetLeft
-        cardY = card.offsetTop + card.offsetHeight * 0.5
-      }
       origin.set((cardLeft / width) * 2 - 1, 1 - (cardY / height) * 2, 0).unproject(camera)
       origin
         .sub(camera.position)
@@ -730,6 +856,8 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         .add(camera.position)
       flash(origin, world[hit], palette[hit], time.value - fired, 0.08)
     }
+    let contextLost = false,
+      ready = false
     let previousState = props.runState
     let last = 0,
       sampled = 0,
@@ -737,6 +865,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       raf = 0
     function tick(now: number, force = false) {
       raf = 0
+      if (contextLost) return
       const p = input.current
       const idle = p.runState === 'ambient',
         paused = p.runState === 'paused'
@@ -746,7 +875,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       const dt = paused || !last ? 0 : clamp((now - last) * 0.001, 0, 0.07) * (p.timeScale ?? 1)
       last = now
       time.value += dt
-      const ratio = Math.min(window.devicePixelRatio, p.maxDpr ?? (idle ? 1.25 : 2))
+      const ratio = Math.min(window.devicePixelRatio, Math.max(0.5, p.maxDpr ?? 2), idle ? 1.25 : 2)
       if (dpr !== ratio || width !== host.clientWidth || height !== host.clientHeight) {
         width = Math.max(1, host.clientWidth)
         height = Math.max(1, host.clientHeight)
@@ -769,8 +898,13 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         fire(-1)
       }
       renderer.render(scene, camera)
+      if (!ready && !renderer.getContext().isContextLost()) {
+        ready = true
+        p.onReady?.()
+      }
+      if (paused) return
       if (!sampled) sampled = now
-      frames++
+      else frames++
       if (now - sampled >= 500) {
         p.onTelemetry?.({ fps: Math.round((frames * 1000) / (now - sampled)), metric: '8 HUB · 192 EVT' })
         frames = 0
@@ -787,16 +921,40 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         if (previousState === 'paused' || input.current.runState === 'paused') {
           sampled = frames = 0
         }
+        if (input.current.runState === 'paused') {
+          if (pointer >= 0 && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
+          drag = false
+          pointer = pressed = -1
+          leave()
+        }
         previousState = input.current.runState
       }
       if (input.current.runState === 'paused' || !raf) resize()
     }
+    // Three restores its GPU state first. Resume with a zero time step, even
+    // for paused canvases that would otherwise remain blank until the next input.
+    function lost(event: Event) {
+      event.preventDefault()
+      contextLost = true
+      cancelAnimationFrame(raf)
+      raf = sampled = frames = 0
+      leave()
+    }
+    function restored() {
+      contextLost = false
+      dpr = 0
+      resize()
+    }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
     const observer = new ResizeObserver(resize)
     observer.observe(host)
     resize()
     return () => {
       refresh.current = () => {}
       observer.disconnect()
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       cancelAnimationFrame(raf)
       for (const [key, fn] of Object.entries(events)) canvas.removeEventListener(key, fn as EventListener)
       canvas.removeEventListener('wheel', wheel)
@@ -810,7 +968,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
         }
       })
       renderer.dispose()
-      renderer.forceContextLoss()
+      context.getExtension('WEBGL_lose_context')?.loseContext()
       canvas.remove()
     }
   }, [props.data])
@@ -828,6 +986,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
     >
       <div
         ref={tooltip}
+        data-ov-label=""
         hidden
         style={{
           position: 'absolute',
@@ -842,18 +1001,27 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
           boxShadow: '0 3px 16px rgba(20,67,150,.2)',
           font: '600 12px/1.4 system-ui',
           maxWidth: '94%',
+          boxSizing: 'border-box',
+          whiteSpace: 'nowrap',
+          textOverflow: 'ellipsis',
+          overflow: 'hidden',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid #99b8e440',
         }}
       />
       <div ref={labels} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {(props.data?.length === 8 ? props.data : defaults).map((item, i) => (
           <div
             key={i}
+            data-ov-label=""
             hidden
             style={{
               position: 'absolute',
               left: 0,
               top: 0,
               maxWidth: 98,
+              boxSizing: 'border-box',
+              backdropFilter: 'blur(9px)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -871,11 +1039,13 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       </div>
       <div
         ref={scanner}
+        data-scanner=""
         style={{
           position: 'absolute',
           right: 12,
           top: 8,
-          width: 'clamp(112px,25%,156px)',
+          width: 'min(calc(100% - 24px),clamp(138px,25%,156px))',
+          zIndex: 4,
           padding: '5px 8px 9px',
           borderRadius: 15,
           background: night ? '#0e1e39d6' : '#ffffffd6',

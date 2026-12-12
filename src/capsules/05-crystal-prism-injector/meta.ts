@@ -13,8 +13,8 @@ export default {
     en: 'Inject a signal into any of eight domains and inspect their interlinked event clouds.',
   },
   principle: {
-    zh: '八个领域各含 24 个实例化事件。棱镜晶面根据视线折射着色。扫描卡左端反投影到发射平面，光束逐帧锁定旋转节点。近距离观察时晶面淡出，事件按径向展开。',
-    en: 'Each of eight domains contains 24 instanced events. Refracted eye rays shade the facets. The emitter is back-projected from the card into world space, targeting a rotating anchor every frame. Close inspection fades the shell and pushes events apart radially.',
+    zh: '八个领域各含 24 个实例化事件。棱镜晶面根据视线折射着色。扫描卡左端反投影到发射平面，光束逐帧锁定旋转节点，命中后沿入射方向扩展冲击环并推动事件星云。近距离观察时晶面淡出，事件按径向展开。',
+    en: 'Each of eight domains contains 24 instanced events. Refracted eye rays shade the facets. The emitter is back-projected from the card into world space, targeting a rotating anchor every frame. Impact releases a spherical pressure front, directional rings and damped recoil in the local cloud. Close inspection fades the shell and pushes events apart radially.',
   },
   hint: {
     zh: '拖动旋转，点击扫描卡或节点发射，Ctrl / ⌘ + 滚轮穿透。',

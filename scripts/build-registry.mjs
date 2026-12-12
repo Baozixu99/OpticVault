@@ -9,7 +9,8 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const base = join(root, 'src', 'capsules')
 const out = join(root, 'public')
 const registry = join(out, 'r')
-const origin = new URL(process.env.OPTIC_ORIGIN ?? 'http://localhost:5173').origin
+const location = new URL(process.env.OPTIC_ORIGIN ?? 'https://baozixu99.github.io/OpticVault/')
+const origin = location.origin + location.pathname.replace(/\/+$/, '')
 const dirs = (await readdir(base, { withFileTypes: true })).filter((e) => e.isDirectory())
 const entries = []
 const type = 'registry:component'
@@ -79,7 +80,7 @@ const compact = [
 const full = [
   '# OpticVault 1.0 integration manual',
   'Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.',
-  'Installation uses a configured shadcn project. Import the default export from the installed file, adjusting its path to your component alias. Three.js and shader capsules use WebGL2. The wind tunnel also needs renderable floating point textures.',
+  'Installation uses a configured shadcn project. Import the default export from the installed file, adjusting its path to your component alias. Use WebGL2 for Three.js and shader capsules. The wind tunnel probes framebuffer support at runtime and can fall back to packed textures or a CPU solve.',
   'Use light for alpha-composited jewel tones and ink absorption, dark for emissive edges. Set runState to active for pointer input, ambient for a 30 Hz budget with maxDpr 1.25, paused for hidden tabs. Before unmounting an offscreen viewport, capture the canvas if needed. Recreate it on return. Telemetry is sampled at half-second intervals. Keep data arrays stable and immutable. Increment action to emit a discrete event.',
 ]
 for (const { item, content, m } of entries) {

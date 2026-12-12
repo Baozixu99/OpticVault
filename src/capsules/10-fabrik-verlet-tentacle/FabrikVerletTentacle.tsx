@@ -22,9 +22,15 @@ const clamp = (x: number, lo: number, hi: number) => max(lo, min(hi, x))
 
 type Point = { x: number; y: number }
 type Knot = Point & { px: number; py: number }
-type Silk = { anchor: number; length: number; nodes: Knot[] }
+type Silk = { anchor: number; length: number; nodes: Knot[]; trail: Point[]; latest: number }
 const knots = 32
 const tick = 1 / 120
+// Taper the linear density toward the free end. Store the share of a
+// distance correction taken by the distal knot using its inverse mass.
+const distalWeight = Array.from({ length: knots + 1 }, (_, i) => {
+  const inverseMass = (j: number) => (j > 0 ? 1 / (1 - (0.72 * j) / knots) : 0)
+  return i <= 1 ? 1 : inverseMass(i) / (inverseMass(i - 1) + inverseMass(i))
+})
 
 function cruise(t: number, h: number) {
   return { x: 750 + 108 * sin(2 * t), y: h * (0.415 - 0.175 * sin(3 * t + 0.42)) }
@@ -106,7 +112,8 @@ function seedSilk(anchor: number, p: Point, length: number): Silk {
       y = p.y + length * knots * (0.43 * u + 0.18 * u * u)
     return { x, y, px: x, py: y }
   })
-  return { anchor, length, nodes }
+  const trail = Array.from({ length: 15 }, () => ({ x: nodes[knots].x, y: nodes[knots].y }))
+  return { anchor, length, nodes, trail, latest: 0 }
 }
 
 // Damped position Verlet, followed by alternating distance constraints.
@@ -121,6 +128,7 @@ function integrate(
   h: number,
 ) {
   const { nodes, length } = silk
+  const air = Math.min(1, Math.abs(wind) * 1.4)
   nodes[0].x = p.x
   nodes[0].y = p.y
   for (let i = 1; i <= knots; i++) {
@@ -134,10 +142,13 @@ function integrate(
     const side = clamp((x - 824) / 160, 0, 1) - clamp((176 - x) / 160, 0, 1)
     const vx = x - node.px,
       vy = y - node.py
-    const ax = 950 * wind + gust * (350 + 510 * u) - side ** 3 * 4900 - 470 * side ** 2 * vx
-    const ay = 980 * gravity + lift * (520 + 860 * u) - backwash ** 3 * 4600 - 470 * backwash ** 2 * vy
-    node.x = x + vx * 0.992 + tick * tick * ax
-    node.y = y + vy * 0.992 + tick * tick * ay
+    const ax = 950 * wind + air * gust * (350 + 510 * u) - side ** 3 * 4900 - 470 * side ** 2 * vx
+    const ay = 980 * gravity + air * lift * (520 + 860 * u) - backwash ** 3 * 4600 - 470 * backwash ** 2 * vy
+    // Reduced damping at the tapered end lets its existing velocity
+    // carry it past the halted gripper, with no imposed oscillation.
+    const retention = 0.988 + 0.0085 * u
+    node.x = x + vx * retention + tick * tick * ax
+    node.y = y + vy * retention + tick * tick * ay
     node.px = x
     node.py = y
     // Softly deflect loose ends at the edges of the instrument.
@@ -179,15 +190,36 @@ function integrate(
         b = nodes[i]
       const dx = b.x - a.x,
         dy = b.y - a.y
-      const error = (1 - length / sqrt(dx * dx + dy * dy + 0.000001)) / (i === 1 ? 1 : 2)
-      if (i > 1) {
-        a.x += error * dx
-        a.y += error * dy
-      }
-      b.x -= error * dx
-      b.y -= error * dy
+      const error = 1 - length / sqrt(dx * dx + dy * dy + 0.000001)
+      const distal = distalWeight[i] * error
+      const proximal = error - distal
+      a.x += proximal * dx
+      a.y += proximal * dy
+      b.x -= distal * dx
+      b.y -= distal * dy
     }
   }
+  // Tension-only strain limiting. During a fast sweep the ninth iteration
+  // may still leave excess extension near the driver. A root-to-tip pass
+  // caps it without constraining compression or overwriting previous positions.
+  const maxSpan = length * 1.04
+  for (let i = 1; i <= knots; i++) {
+    const a = nodes[i - 1],
+      b = nodes[i]
+    const dx = b.x - a.x,
+      dy = b.y - a.y
+    const d2 = dx * dx + dy * dy
+    if (d2 > maxSpan * maxSpan) {
+      const fraction = maxSpan / sqrt(d2)
+      b.x = a.x + dx * fraction
+      b.y = a.y + dy * fraction
+    }
+  }
+  // Time history is sampled after projection, at the solver's fixed cadence.
+  silk.latest = (silk.latest + 1) % silk.trail.length
+  const sample = silk.trail[silk.latest]
+  sample.x = nodes[knots].x
+  sample.y = nodes[knots].y
 }
 
 export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = {}) {
@@ -207,7 +239,6 @@ export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = 
       ratio = 0
     let request = 0,
       previous = 0,
-      elapsed = 0,
       sampled = 0,
       frames = 0
     const pointer = { x: -1e5, y: -1e5 }
@@ -242,7 +273,6 @@ export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = 
         showPath = false,
       } = current.current
       const dark = theme === 'dark'
-      elapsed += dt
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       ctx.clearRect(0, 0, width, height)
       ctx.save()
@@ -308,7 +338,14 @@ export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = 
         fill: string | CanvasGradient,
       ) {
         ctx.beginPath()
-        ctx.roundRect(x, y, w, h, r)
+        // arcTo also covers embedded browsers without Path2D.roundRect.
+        const radius = min(r, w / 2, h / 2)
+        ctx.moveTo(x + radius, y)
+        ctx.arcTo(x + w, y, x + w, y + h, radius)
+        ctx.arcTo(x + w, y + h, x, y + h, radius)
+        ctx.arcTo(x, y + h, x, y, radius)
+        ctx.arcTo(x, y, x + w, y, radius)
+        ctx.closePath()
         ctx.fillStyle = fill
         ctx.fill()
       }
@@ -350,7 +387,25 @@ export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = 
           tone = colors[index]
         const head = p[0],
           last = p[knots]
-        const a = gradient(head.x, head.y, last.x, last.y, [tone + 'd0', tone + '87', tone + '32'])
+        const a = gradient(head.x, head.y, last.x, last.y, [tone + 'dc', tone + '96', tone + '45'])
+        // Motion blur follows measured positions and collapses at rest.
+        const samples = s.trail
+        const prior = (age: number) => samples[(s.latest + samples.length - age) % samples.length]
+        const speed = hypot(last.x - prior(1).x, last.y - prior(1).y) / tick
+        const glow = clamp((speed - 120) / 820, 0, 1)
+        if (glow > 0) {
+          ctx.save()
+          ctx.lineCap = 'round'
+          for (let j = 1; j < samples.length; j++) {
+            const fade = 1 - j / samples.length
+            ctx.globalAlpha = fade * glow * 0.62
+            ctx.beginPath()
+            ctx.moveTo(prior(j - 1).x, prior(j - 1).y)
+            ctx.lineTo(prior(j).x, prior(j).y)
+            line(tone, 1 + 4 * fade)
+          }
+          ctx.restore()
+        }
         const left: Point[] = [],
           right: Point[] = []
         for (let i = 0; i <= knots; i++) {
@@ -383,8 +438,11 @@ export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = 
           ctx.fillStyle = dark ? '#ffffff' : tone
           ctx.fill()
         }
-        circle(last.x, last.y, 2.7)
+        circle(last.x, last.y, 2.7 + 1.1 * glow)
         ctx.fillStyle = tone
+        ctx.fill()
+        circle(last.x, last.y, 1.25 + glow)
+        ctx.fillStyle = '#ffffff'
         ctx.fill()
       }
       if (dark) ctx.globalCompositeOperation = 'lighter'
@@ -447,6 +505,23 @@ export default function FabrikVerletTentacle(props: FabrikVerletTentacleProps = 
           ctx.moveTo(cos(a) * len, sin(a) * len)
           ctx.lineTo(cos(a) * r * 0.76, sin(a) * r * 0.76)
           line(j % 6 ? '#dceaff' : tone, j % 6 ? 1 : 2.8)
+        }
+        // On each stator the engraved reference points along the incoming
+        // link. The colored arc directly measures relative joint rotation.
+        if (i < n) {
+          const prev = chain[max(i - 1, 0)]
+          const reference = i === 0 ? 0 : Math.atan2(p.y - prev.y, p.x - prev.x)
+          const bend = Math.atan2(sin(start - reference), cos(start - reference))
+          ctx.beginPath()
+          ctx.arc(0, 0, 0.91 * r, reference, reference + bend, bend < 0)
+          line(tone, 2.4)
+          ctx.beginPath()
+          ctx.moveTo(0.81 * r * cos(reference), 0.81 * r * sin(reference))
+          ctx.lineTo(r * cos(reference), r * sin(reference))
+          line(edge, 1.65)
+          circle(0.91 * r * cos(start), 0.91 * r * sin(start), 1.85)
+          ctx.fillStyle = tone
+          ctx.fill()
         }
         circle(0, 0, 0.5 * r)
         const lens = ctx.createRadialGradient(-r * 0.14, -r * 0.18, 0, 0, 0, r * 0.5)

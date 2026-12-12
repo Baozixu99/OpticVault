@@ -40,7 +40,7 @@ await run(async (page) => {
   const astrolabe = await first.locator('canvas').elementHandle()
   assert.equal(await first.getAttribute('data-state'), 'ambient')
   await first.hover()
-  await page.waitForSelector('.card[data-state=active]')
+  await page.locator('.card[data-state=active]').first().waitFor()
   await page.mouse.wheel(0, 750)
   await idle(300)
   assert.ok(await page.evaluate(() => scrollY > 100), 'Normal wheel must scroll')
@@ -53,12 +53,13 @@ await run(async (page) => {
     await astrolabe.evaluate((c) => c.getContext('webgl2').isContextLost()),
     'dispose offscreen context',
   )
+  await astrolabe.dispose()
   await page.evaluate(() => scrollTo(0, 0))
   await first.locator('canvas').waitFor()
   assert.ok(await first.locator('canvas').evaluate((c) => !c.getContext('webgl2').isContextLost()))
   const pause = el('.actions>button').nth(1)
   await pause.click()
-  await page.waitForSelector('.card[data-state=paused]')
+  await page.locator('.card[data-state=paused]').first().waitFor()
   await idle(200)
   const pixels = () =>
     el('.wall canvas').evaluateAll((list) => list.map((c) => c.toDataURL('image/webp', 0.5)))
@@ -206,7 +207,7 @@ await run(async (page) => {
     if (i === 1) {
       const full = el('.stage-tools>.icon').last()
       await full.click()
-      await page.waitForSelector('.stage.large')
+      await page.locator('.stage.large').waitFor()
       await full.click()
       await page.waitForSelector('.stage.large', { state: 'detached' })
     }

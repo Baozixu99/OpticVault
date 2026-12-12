@@ -1,6 +1,6 @@
 # OpticVault
 
-**10 interactive simulations for React 19** · TypeScript · MIT · [简体中文](README.zh-CN.md)
+**10 interactive simulations for React 19** · TypeScript · MIT · [简体中文](README.zh-CN.md) · [Live gallery](https://baozixu99.github.io/OpticVault/)
 
 Inspect a pressure solver, take a particle rig down to one-fifth speed, or fire a signal through a crystal. Each capsule runs inside the gallery, expands into a lab, and ships as one TSX file. Geometry, shaders, continent outlines and sprite textures are generated locally. Once built, the site runs from a local HTTP server without access to the internet.
 
@@ -23,10 +23,10 @@ The lab has its own theme and playback controls, three presets, live parameter e
 
 ## Take one component
 
-Copy the standalone source tab into a React project or, from a project configured for shadcn, run the following while OpticVault is serving locally.
+Copy the standalone source tab into a React project or, from a project configured for shadcn, run the following command.
 
 ```sh
-npx shadcn@latest add http://localhost:5173/r/ik-particle-cyclist.json
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/ik-particle-cyclist.json
 ```
 
 Import the default export from the resulting file. Match the import path to your project's component directory. Give the parent a definite size.
@@ -43,7 +43,7 @@ export function MotionStudy() {
 }
 ```
 
-Three.js capsules require `three` and `@types/three` (tested with 0.182). The other seven only import React. WebGL2 is needed for the five GPU instruments, and the wind tunnel needs renderable floating-point textures. npm installation and the shadcn CLI may require a connection. The finished gallery and component rendering have no remote asset dependencies.
+Three.js capsules require `three` and `@types/three` (tested with 0.182). The other seven only import React. The three Three.js scenes require WebGL2 and show a message if unavailable. The wind tunnel tests its render targets, trying compact float textures, RGBA16F and packed RGBA8 in turn. Both the wind tunnel and the SDF crystal can fall back to lower-resolution CPU rendering. npm installation and the shadcn CLI may require a connection. The finished gallery and component rendering have no remote asset dependencies.
 
 ## Capsule matrix
 
@@ -52,11 +52,11 @@ The display order below comes from `meta.order`. Directory prefixes are stable s
 | # | Capsule | Cells | Engine | What to try |
 |---|---|---|---|---|
 | 01 | [Multimodal Astrolabe](src/capsules/01-omni-modal-astrolabe/OmniModalAstrolabe.tsx) | 2×2 | Three.js | Target a moving node on one of five inclined orbits. |
-| 02 | [Particle Cyclist](src/capsules/02-ik-particle-cyclist/IKParticleCyclist.tsx) | 2×1 | Canvas 2D | Scatter 5,635 sprites. Check the opposed cranks with IK guides. |
+| 02 | [Particle Cyclist](src/capsules/02-ik-particle-cyclist/IKParticleCyclist.tsx) | 2×1 | Canvas 2D | Scatter 6,338 sprites. Check the opposed cranks with IK guides. |
 | 03 | [Fluid Wind Tunnel](src/capsules/03-navier-stokes-fluid/NavierStokesFluid.tsx) | 1×1 | WebGL2 | Inject momentum into twin jets. Adjust vorticity confinement. |
-| 04 | [Liquid Glass Metrics](src/capsules/04-liquid-glass-metrics/LiquidGlassMetrics.tsx) | 1×1 | SVG + Canvas | Edit metric rows, then send a spring-driven pulse. |
+| 04 | [Liquid Glass Metrics](src/capsules/04-liquid-glass-metrics/LiquidGlassMetrics.tsx) | 1×1 | SVG + Canvas | Edit independent sample histories and send a spring-driven pulse. |
 | 05 | [Liquid Crystal](src/capsules/06-raymarched-metaballs/RaymarchedMetaballs.tsx) | 1×1 | WebGL2 | Pull an SDF bridge through reflected softboxes and vary dispersion. |
-| 06 | [Orbital Telemetry Globe](src/capsules/07-orbital-telemetry-globe/OrbitalTelemetryGlobe.tsx) | 1×1 | Three.js | Broadcast across 4,608 Fibonacci samples and great-circle routes. |
+| 06 | [Orbital Telemetry Globe](src/capsules/07-orbital-telemetry-globe/OrbitalTelemetryGlobe.tsx) | 1×1 | Three.js | Trace 14 animated routes across 4,608 land and ocean samples. |
 | 07 | [Spatial Clip Wipe](src/capsules/08-spatial-clip-wipe/SpatialClipWipe.tsx) | 2×1 | Canvas 2D | Drag the diagonal boundary across a shared wave mechanism. |
 | 08 | [Crystal Prism Injector](src/capsules/05-crystal-prism-injector/CrystalPrismInjector.tsx) | 2×2 | Three.js | Select a domain and enter a cloud of 192 instanced events. |
 | 09 | [Curl Noise Ocean](src/capsules/09-curl-noise-ocean/CurlNoiseOcean.tsx) | 2×1 | Canvas 2D | Reverse the pointer vortex and reveal the rotated gradient field. |
@@ -78,15 +78,16 @@ npm run check
 npm test
 npm run build:registry
 npm run build
+npm run check:dist
 npm run preview
 ```
 
-The production build checks strict types, regenerates distribution files and bundles the static root in `dist/`. Serve it at the origin root. Set `OPTIC_ORIGIN` to your deployment origin before building to change the manual URLs. The default is `http://localhost:5173`. UI copy buttons always use the current origin.
+The production build checks strict types, regenerates distribution files and bundles the static root in `dist/`. Serve it at the site root or in a subdirectory. Set `OPTIC_ORIGIN` to the full deployment URL before building to change the links in the manuals. The default is `https://baozixu99.github.io/OpticVault/`. Copy buttons resolve URLs relative to the page.
 
-For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and [llms-full.txt](public/llms-full.txt) for typed controls, numerical techniques, examples and sample data. Fetch [r/index.json](public/r/index.json) for the catalog and `/r/<id>.json` for the corresponding TSX source with dependencies. These files are generated from the same modules as the lab.
+For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and [llms-full.txt](public/llms-full.txt) for typed controls, numerical techniques, examples and sample data. Fetch [r/index.json](public/r/index.json) for the catalog and `r/<id>.json` for the corresponding TSX source with dependencies. These files are generated from the same modules as the lab.
 
 ## Verification
 
-`npm test` samples the real crank, link and ribbon solvers. For browser verification, install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to a local executable, then run `npm run qa` after the build. The test starts a temporary loopback server. Set `CAPTURE=1` to save screenshots and optionally set `QA_DIR` (default `.qa`). See [the verification report](docs/QA.md) for measured results and limitations.
+`npm test` samples the real crank, link and ribbon solvers. For browser verification, install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to a local executable, then run `npm run qa`, `npm run qa:recovery` and `npm run qa:fallbacks` after the build. Each suite starts a local server. The recovery suite checks the gallery through 20 lab cycles. The fallback suite simulates missing GPU capabilities. Set `CAPTURE=1` to save screenshots and optionally set `QA_DIR` (default `.qa`). See [the verification report](docs/QA.md) for measured results and limitations.
 
 [Contribute a two-file capsule](CONTRIBUTING.md) · [MIT license](LICENSE)

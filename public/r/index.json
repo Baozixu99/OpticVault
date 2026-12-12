@@ -1,13 +1,13 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "optic-vault",
-  "homepage": "http://localhost:5173",
+  "homepage": "https://baozixu99.github.io/OpticVault",
   "items": [
     {
       "name": "omni-modal-astrolabe",
       "type": "registry:component",
       "title": "Multimodal Astrolabe",
-      "description": "Five channels orbit a fusion core. Node size encodes signal strength.",
+      "description": "Five channels orbit the fusion core. Enter the core to inspect each channel’s mean signal strength.",
       "dependencies": [
         "three@^0.182.0"
       ],
@@ -62,7 +62,7 @@
       "name": "liquid-glass-metrics",
       "type": "registry:component",
       "title": "Liquid Glass Metrics",
-      "description": "Track compute load across three channels of a live pulse chart.",
+      "description": "Compare each channel’s historical samples with its latest reading.",
       "dependencies": [],
       "devDependencies": [],
       "files": [

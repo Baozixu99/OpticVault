@@ -13,8 +13,8 @@ export default {
     en: 'Draw out a liquid bridge and watch refracted studio lights bend across its surface.',
   },
   principle: {
-    zh: '多项式平滑最小值将球体距离场连续地拼合。片段着色器沿视线步进，再由四面体有限差分估计法线。折射光在晶体内部二次步进，红绿蓝三种折射率产生色散，菲涅尔项控制反射。暗色模式模拟虹彩金属。',
-    en: 'A polynomial smooth minimum fuses sphere distance fields. Rays march to the surface where tetrahedral differences recover its normal. A second march finds the exit along the transmitted path. Three refractive indices split the spectrum and Fresnel controls the reflection. Dark mode models iridescent metal.',
+    zh: '用多项式平滑并集连接八个球形距离场，步进求交并以四面体差分估计法线。浅色下三种波长分别追踪出射点和全反射光路，菲涅尔项混合棚拍反光。暗色模拟虹彩金属。无 WebGL2 时以较低分辨率在 CPU 上步进。',
+    en: 'Polynomial smooth unions fuse eight sphere fields. Tetrahedral differences estimate the normal. Each wavelength traces its own exit and a possible internal reflection, mixed with studio highlights by Fresnel reflectance. Dark mode models iridescent metal. Without WebGL2, rays march on a smaller CPU grid.',
   },
   hint: { zh: '移动指针牵引主液滴', en: 'Move to steer the lead droplet' },
   controls: {

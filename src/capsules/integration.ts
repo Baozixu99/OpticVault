@@ -18,6 +18,9 @@ export function propsTable(meta: Meta, lang: Lang = 'en') {
       zh ? '每半秒采样' : 'Half-second samples',
     ],
   ]
+  if (meta.engine === 'Three.js' || meta.engine === 'WebGL2') {
+    rows.push(['onReady', '() => void', '—', zh ? '首次绘制完成' : 'First frame rendered'])
+  }
   for (const [name, control] of Object.entries(meta.controls)) {
     const type =
       control.type === 'select'

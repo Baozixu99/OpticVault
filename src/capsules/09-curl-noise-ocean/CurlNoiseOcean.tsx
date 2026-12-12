@@ -130,7 +130,9 @@ function palette(dark: boolean) {
   })
 }
 
-function createOcean(canvas: HTMLCanvasElement, dark: boolean) {
+type Particle = { x: number; y: number; age: number; life: number; hue: number; size: number }
+type Previous = { layer: HTMLCanvasElement; dots: Particle[]; dark: boolean; aspect: number }
+function createOcean(canvas: HTMLCanvasElement, dark: boolean, previous?: Previous) {
   const ctx = canvas.getContext('2d')!
   const layer = document.createElement('canvas')
   layer.width = canvas.width
@@ -177,14 +179,18 @@ function createOcean(canvas: HTMLCanvasElement, dark: boolean) {
       size: random() > 0.8 ? 1.25 : 0.74,
     }
   }
-  const dots = Array.from({ length: count }, () => spawn(true))
+  const dots = previous?.dots ?? Array.from({ length: count }, () => spawn(true))
+  if (previous) {
+    // Preserve normalized positions and the trail buffer across DPR changes.
+    for (const dot of dots) dot.x *= aspect / previous.aspect
+    if (previous.dark === dark) lines.drawImage(previous.layer, 0, 0, w, h)
+  }
   const paths = Array.from({ length: 32 }, () => new Path2D())
   const drawArrows = () => {
-    const spacing = h / 9
-    ctx.lineWidth = 1.15 * unit
+    const spacing = h / (h < 275 ? 7 : 10)
+    ctx.save()
     ctx.lineJoin = 'round'
-    ctx.strokeStyle = dark ? '#dcfaff' : '#14376b'
-    ctx.globalAlpha = 0.85
+    ctx.lineCap = 'round'
     ctx.beginPath()
     for (let y = spacing * 0.5; y < h; y += spacing) {
       for (let x = spacing * 0.5; x < w; x += spacing) {
@@ -202,8 +208,16 @@ function createOcean(canvas: HTMLCanvasElement, dark: boolean) {
         ctx.lineTo(a - 0.27 * dx - 0.18 * dy, b - 0.27 * dy + 0.18 * dx)
       }
     }
+    // Draw an isolated casing so arrows stay legible over high-energy paths.
+    ctx.lineWidth = 3.35 * unit
+    ctx.globalAlpha = 0.72
+    ctx.strokeStyle = dark ? '#071429' : '#f8fcff'
     ctx.stroke()
-    ctx.globalAlpha = 1
+    ctx.lineWidth = 1.24 * unit
+    ctx.globalAlpha = 0.95
+    ctx.strokeStyle = dark ? '#c6faff' : '#122b68'
+    ctx.stroke()
+    ctx.restore()
   }
   function paint(options: CurlNoiseOceanProps, dt: number) {
     lines.globalCompositeOperation = 'source-over'
@@ -252,7 +266,7 @@ function createOcean(canvas: HTMLCanvasElement, dark: boolean) {
     ctx.globalCompositeOperation = 'source-over'
     if (options.vectorGrid) drawArrows()
   }
-  return { field, paint, display }
+  return { field, paint, display, layer, dots, dark, aspect }
 }
 
 export default function CurlNoiseOcean(props: CurlNoiseOceanProps = {}) {
@@ -301,21 +315,30 @@ export default function CurlNoiseOcean(props: CurlNoiseOceanProps = {}) {
         canvas.width = w
         canvas.height = h
         dark = options.theme === 'dark'
-        ocean = createOcean(canvas, dark)
+        const initial = !ocean
+        const cursor = ocean?.field.pointer.strength ?? 0
+        ocean = createOcean(canvas, dark, ocean)
+        ocean.field.pointer.strength = cursor
         ocean.field.step(t, options)
-        // Seed continuous traces immediately, even on a paused first frame.
-        for (let i = 0; i < 12; i++) ocean.paint(options, 1 / 28)
+        // Only warm-start a new field. Resizing or toggling controls never advances it.
+        if (initial) for (let i = 0; i < 6; i++) ocean.paint(options, 1 / 32)
       }
       const dt = paused || !last ? 0 : Math.min(0.05, (now - last) * 0.001) * (options.timeScale ?? 1)
       last = now
-      t += dt
       const pointer = ocean.field.pointer
       pointer.x = px
       pointer.y = py
       pointer.strength += ((hover && !ambient ? 1 : 0) - pointer.strength) * (1 - Math.exp(-8 * dt))
-      ocean.field.step(t, options)
-      const steps = Math.ceil(dt * 25)
-      for (let i = 0; i < steps; i++) ocean.paint(options, dt / steps)
+      // Bound the angle swept in a step near the pointer vortex. Evaluate
+      // the stream function at substep midpoints as well as the particle positions.
+      const steps = Math.ceil(dt * (25 + pointer.strength * 45))
+      const step = dt / Math.max(steps, 1)
+      for (let i = 0; i < steps; i++) {
+        ocean.field.step(t + step * 0.5, options)
+        ocean.paint(options, step)
+        t += step
+      }
+      if (!steps || options.vectorGrid) ocean.field.step(t, options)
       ocean.display(options)
       if (!sample) sample = now
       if (!paused) {
@@ -344,15 +367,23 @@ export default function CurlNoiseOcean(props: CurlNoiseOceanProps = {}) {
     canvas.addEventListener('pointermove', move)
     canvas.addEventListener('pointerdown', move)
     canvas.addEventListener('pointerleave', leave)
+    canvas.addEventListener('pointercancel', leave)
     return () => {
       resize.disconnect()
       cancelAnimationFrame(raf)
       canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerdown', move)
       canvas.removeEventListener('pointerleave', leave)
+      canvas.removeEventListener('pointercancel', leave)
+      wake.current = () => {}
     }
   }, [])
-  useLayoutEffect(() => wake.current(), [props.runState, props.maxDpr, props.theme, props.vectorGrid])
+  useLayoutEffect(() => wake.current(), [props.runState, props.maxDpr, props.theme])
+  // Live frames already read the latest props. Resetting their clock on
+  // every slider event would freeze the current while dragging a control.
+  useLayoutEffect(() => {
+    if (current.current.runState === 'paused') wake.current()
+  }, [props.vectorGrid, props.turbulence, props.polarity, props.drift])
   return (
     <canvas
       ref={canvasRef}

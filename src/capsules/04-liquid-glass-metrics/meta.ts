@@ -8,16 +8,16 @@ export default {
   engine: 'SVG + Canvas',
   title: { zh: '液态玻璃数据舱', en: 'Liquid Glass Metrics' },
   description: {
-    zh: '观察三路算力指标和不同频率的脉冲。',
-    en: 'Track compute load across three channels of a live pulse chart.',
+    zh: '对比各通道的历史采样和最新读数，观察扫描高光。',
+    en: 'Compare each channel’s historical samples with its latest reading.',
   },
   hint: {
     zh: '悬停放大指标，编辑数据或刷新脉冲',
     en: 'Hover to magnify a channel, edit its data or refresh the pulse.',
   },
   principle: {
-    zh: '以每路采样为弹簧平衡点，通过阻尼积分平滑数值。时序柱的高光沿圆柱截面偏移，滤镜与内外两层玻璃套管模拟反射和透射。',
-    en: 'Damped springs follow input samples. Offset specular bands across the columns, filtered halos and inset glass sleeves model reflection and transmission.',
+    zh: '分通道保存最近 52 个样本，每组最右侧显示最新读数。以每路采样为弹簧平衡点，通过阻尼积分平滑数值。时序柱的高光沿圆柱截面偏移，滤镜与内外两层玻璃套管模拟反射和透射。',
+    en: 'Each channel keeps up to 52 samples. Its rightmost bar follows the latest value with a damped spring. Offset specular bands across the columns, filtered halos and inset glass sleeves model reflection and transmission.',
   },
   controls: {
     frequency: {
@@ -62,11 +62,35 @@ export default {
     },
   ],
   data: [
-    { label: 'GPU', value: 84, change: 8.2, color: '#2563eb' },
-    { label: 'NPU', value: 68, change: 4.7, color: '#8545f6' },
-    { label: 'RAM', value: 57, change: -2.4, color: '#06a39d' },
+    {
+      label: 'GPU',
+      value: 84,
+      change: 8.2,
+      color: '#2563eb',
+      history: [
+        36, 50, 62, 51, 38, 46, 71, 66, 48, 31, 42, 78, 89, 73, 47, 56, 62, 76, 90, 83, 66, 49, 65, 80,
+      ],
+    },
+    {
+      label: 'NPU',
+      value: 68,
+      change: 4.7,
+      color: '#8545f6',
+      history: [
+        61, 78, 88, 72, 54, 64, 57, 48, 40, 48, 62, 80, 74, 59, 52, 71, 84, 78, 64, 40, 27, 36, 49, 63,
+      ],
+    },
+    {
+      label: 'RAM',
+      value: 57,
+      change: -2.4,
+      color: '#06a39d',
+      history: [
+        39, 56, 78, 84, 63, 55, 28, 24, 35, 52, 71, 49, 34, 53, 62, 48, 35, 40, 72, 82, 68, 55, 45, 51,
+      ],
+    },
   ],
-  dataType: '{ label: string; value: number; change: number; color: string }[]',
+  dataType: '{ label: string; value: number; change: number; color: string; history?: number[] }[]',
   validate: (input) =>
     Array.isArray(input) &&
     input.length > 0 &&
@@ -83,7 +107,13 @@ export default {
         row.value >= 0 &&
         row.value <= 100 &&
         Number.isFinite(row.change) &&
-        Math.abs(row.change) <= 100,
+        Math.abs(row.change) <= 100 &&
+        (row.history === undefined ||
+          (Array.isArray(row.history) &&
+            row.history.length <= 51 &&
+            row.history.every(
+              (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100,
+            ))),
     ),
   action: { zh: '随机脉冲刷新', en: 'Refresh pulse' },
 } satisfies Meta

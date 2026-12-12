@@ -1,11 +1,11 @@
 {
   "browser": "159.0.8154.6",
   "scroll": {
-    "fps": 139.6,
-    "frames": 559,
-    "p95ms": 7.1,
-    "maxMs": 41.6,
-    "within60HzBudget": 99.64
+    "fps": 157.5,
+    "frames": 630,
+    "p95ms": 11.1,
+    "maxMs": 55.6,
+    "within60HzBudget": 98.73
   },
   "capsules": [
     "omni-modal-astrolabe",

@@ -1,6 +1,6 @@
 # OpticVault
 
-**10 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT · [English](README.md)
+**10 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT · [English](README.md) · [在线预览](https://baozixu99.github.io/OpticVault/)
 
 在陈列墙上直接拨动光学仪器，打开实验舱查看压强投影、慢放骑行骨骼，或发射一束穿透棱镜的信号。每个组件都能作为单个 TSX 文件接入项目。几何体、精灵贴图、着色器和大陆轮廓全部由本地代码生成。构建后通过本地 HTTP 服务即可断网运行。
 
@@ -23,10 +23,10 @@ npm run dev
 
 ## 引入单个组件
 
-可直接从实验舱复制源码。若项目已配置 shadcn，在本地站点运行期间到目标项目中执行以下命令。
+可直接从实验舱复制源码。若项目已配置 shadcn，在目标项目中执行以下命令。
 
 ```sh
-npx shadcn@latest add http://localhost:5173/r/ik-particle-cyclist.json
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/ik-particle-cyclist.json
 ```
 
 按目标项目实际路径导入默认导出。组件占满容器，需要为父元素设置有效高度和宽度。
@@ -43,7 +43,7 @@ export function MotionStudy() {
 }
 ```
 
-三个 Three.js 组件需要 `three` 与 `@types/three`，已在 0.182 版本测试。其余七个只依赖 React。五个 GPU 组件需要 WebGL2，流体风洞还需要浮点渲染目标支持。首次安装 npm 依赖和调用 shadcn CLI 可能需要联网。
+三个 Three.js 组件需要 `three` 与 `@types/three`，已在 0.182 版本测试。其余七个只依赖 React。三个 Three.js 场景需要 WebGL2，设备不支持时会显示提示。风洞按实际帧缓冲能力依次尝试混合浮点、RGBA16F 和打包的 RGBA8。风洞和 SDF 晶体均可降级至较低分辨率的 CPU 渲染。首次安装 npm 依赖和调用 shadcn CLI 可能需要联网。
 
 ## 组件矩阵
 
@@ -52,11 +52,11 @@ export function MotionStudy() {
 | 序号 | 组件 | 占格 | 引擎 | 交互与技术要点 |
 |---|---|---|---|---|
 | 01 | [多模态感官轨道仪](src/capsules/01-omni-modal-astrolabe/OmniModalAstrolabe.tsx) | 2×2 | Three.js | 五条倾斜轨道、融合核、信号追踪与三级穿透 |
-| 02 | [双骨 IK 粒子骑行](src/capsules/02-ik-particle-cyclist/IKParticleCyclist.tsx) | 2×1 | Canvas 2D | 5,635 颗粒子、双脚锁定对置曲柄、无滑移滚动与阻尼回弹 |
+| 02 | [双骨 IK 粒子骑行](src/capsules/02-ik-particle-cyclist/IKParticleCyclist.tsx) | 2×1 | Canvas 2D | 6,338 颗粒子、双脚锁定对置曲柄、无滑移滚动与阻尼回弹 |
 | 03 | [欧拉网格流体风洞](src/capsules/03-navier-stokes-fluid/NavierStokesFluid.tsx) | 1×1 | WebGL2 | 速度与染料平流、涡度约束、18 步压强迭代与投影 |
-| 04 | [液态玻璃数据舱](src/capsules/04-liquid-glass-metrics/LiquidGlassMetrics.tsx) | 1×1 | SVG + Canvas | 编辑指标、悬停放大、触发弹性脉冲 |
+| 04 | [液态玻璃数据舱](src/capsules/04-liquid-glass-metrics/LiquidGlassMetrics.tsx) | 1×1 | SVG + Canvas | 各通道独立记录采样历史、悬停放大、触发弹性脉冲 |
 | 05 | [SDF 液态晶体](src/capsules/06-raymarched-metaballs/RaymarchedMetaballs.tsx) | 1×1 | WebGL2 | 牵引液滴，观察平滑并集、菲涅尔反射与折射色散 |
-| 06 | [轨道粒子遥测地球](src/capsules/07-orbital-telemetry-globe/OrbitalTelemetryGlobe.tsx) | 1×1 | Three.js | 4,608 个斐波那契采样点、大圆平面飞线与广播波 |
+| 06 | [轨道粒子遥测地球](src/capsules/07-orbital-telemetry-globe/OrbitalTelemetryGlobe.tsx) | 1×1 | Three.js | 4,608 个海陆采样点、14 条动态生长的大圆飞线与双脉冲环 |
 | 07 | [跨界双世界转场](src/capsules/08-spatial-clip-wipe/SpatialClipWipe.tsx) | 2×1 | Canvas 2D | 用同帧几何驱动制图和粒子渲染，拖动斜向裁剪边界 |
 | 08 | [多模态融合棱镜](src/capsules/05-crystal-prism-injector/CrystalPrismInjector.tsx) | 2×2 | Three.js | 扫描卡投射光束，放大 8 个领域及 192 个实例化事件 |
 | 09 | [旋度噪声粒子洋流](src/capsules/09-curl-noise-ocean/CurlNoiseOcean.tsx) | 2×1 | Canvas 2D | 4,800 颗粒子、三层 Perlin 流函数、偶极子与矢量网格 |
@@ -78,15 +78,16 @@ npm run check
 npm test
 npm run build:registry
 npm run build
+npm run check:dist
 npm run preview
 ```
 
-生产构建会自动检查类型、重新生成分发文件并打包到 `dist/`。按站点根路径托管该目录。构建前可设置 `OPTIC_ORIGIN`，将手册中的默认地址 `http://localhost:5173` 换为实际部署源。实验舱中的复制按钮始终使用当前页面的源地址。
+生产构建会自动检查类型、重新生成分发文件并打包到 `dist/`。可将目录托管在站点根路径或子目录。构建前可设置 `OPTIC_ORIGIN`，将手册中的默认地址 `https://baozixu99.github.io/OpticVault/` 换为包含部署路径的完整网址。实验舱的复制按钮会根据当前页面生成链接。
 
-给 AI 编程助手提供 [llms.txt](public/llms.txt) 选择组件，再用 [llms-full.txt](public/llms-full.txt) 获取原理、完整 Props、JSX 示例和样本数据。程序可通过 [r/index.json](public/r/index.json) 枚举组件，再读取 `/r/<id>.json` 中的依赖与 TSX。
+给 AI 编程助手提供 [llms.txt](public/llms.txt) 选择组件，再用 [llms-full.txt](public/llms-full.txt) 获取原理、完整 Props、JSX 示例和样本数据。程序可通过 [r/index.json](public/r/index.json) 枚举组件，再读取 `r/<id>.json` 中的依赖与 TSX。
 
 ## 验证
 
-`npm test` 检查实际的曲柄、机械链和丝带求解器。使用 `npx playwright install chromium` 安装浏览器，或通过 `CHROMIUM_PATH` 指向本地 Chromium，构建后执行 `npm run qa`。脚本会临时启动本地服务器。设置 `CAPTURE=1` 可保存截图，`QA_DIR` 可指定输出目录，默认为 `.qa`。实测结果与适用范围见[验收记录](docs/QA.md)。
+`npm test` 检查实际的曲柄、机械链和丝带求解器。使用 `npx playwright install chromium` 安装浏览器，或通过 `CHROMIUM_PATH` 指向本地 Chromium，构建后依次执行 `npm run qa`、`npm run qa:recovery` 和 `npm run qa:fallbacks`。脚本会临时启动本地服务器，分别检查整站交互、20 轮弹窗恢复和 GPU 能力不足时的渲染回退。设置 `CAPTURE=1` 可保存截图，`QA_DIR` 可指定输出目录，默认为 `.qa`。实测结果与适用范围见[验收记录](docs/QA.md)。
 
 [如何用两个文件贡献新组件](CONTRIBUTING.md) · [MIT 许可](LICENSE)

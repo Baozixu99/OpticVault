@@ -19,7 +19,7 @@ const tau = 2 * Math.PI
 const { sin, cos, hypot, min, max, sqrt } = Math
 const clamp = (x: number, lo: number, hi: number) => max(lo, min(hi, x))
 
-// Standing and travelling modes of a driven string, evaluated analytically.
+// Counter-propagating modes of a driven string, evaluated analytically.
 // Both renderers consume the same centreline, follower axles and crank pins.
 function wave(s: number, t: number) {
   return 0.63 * sin(13 * s - t * 1.9) + 0.37 * sin(26 * s + 3.8 * t)
@@ -37,9 +37,10 @@ type Axis = {
 }
 
 function pin(k: number, t: number, pitch: number, height: number, amplitude: number) {
-  const radius = (k === 2 ? 0.34 : k % 2 ? 0.215 : 0.156) * pitch
+  const orbitPitch = min(pitch, height * 0.56)
+  const radius = (k === 2 ? 0.34 : k % 2 ? 0.215 : 0.156) * orbitPitch
   const disc = radius * 0.54
-  const period = (k % 2 ? -1 : 1) * (0.9 + 0.32 * Math.pow((pitch * 0.34) / radius, 1.5))
+  const period = (k % 2 ? -1 : 1) * (0.9 + 0.32 * Math.pow((orbitPitch * 0.34) / radius, 1.5))
   const angle = k * 2.51 + t * period
   const s = (k + 0.5) / 5
   const x = s * 5 * pitch
@@ -89,6 +90,7 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
       if (grip >= 0) {
         grip = -1
         released = elapsed
+        droppedAt = position
       }
       pointer.x = pointer.y = -1e5
     }
@@ -97,6 +99,7 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
     canvas.addEventListener('pointercancel', leave)
 
     let position = 0.5,
+      droppedAt = 0.5,
       released = -4,
       phase = 0,
       mechanics = 0
@@ -108,9 +111,10 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
         1,
       )
       released = elapsed
+      droppedAt = position
     }
     function press(e: PointerEvent) {
-      if (current.current.runState === 'paused') return
+      if (current.current.runState === 'paused' || grip >= 0 || e.button !== 0) return
       grip = e.pointerId
       canvas.setPointerCapture(grip)
       const rect = canvas.getBoundingClientRect()
@@ -122,6 +126,7 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
       if (e.pointerId !== grip) return
       grip = -1
       released = elapsed
+      droppedAt = position
     }
     canvas.addEventListener('pointerdown', press)
     canvas.addEventListener('lostpointercapture', release)
@@ -152,7 +157,7 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
       mechanics += dt * frequency
       if (sweep && grip < 0 && elapsed > released + 1.05) {
         const blend = clamp(elapsed - released - 1.05, 0, 1)
-        position += (0.5 + 0.31 * sin(phase) - position) * blend * blend * (3 - 2 * blend)
+        position = droppedAt + (0.5 + 0.31 * sin(phase) - droppedAt) * blend * blend * (3 - 2 * blend)
       }
       // Use physical CSS pixels for the grid, and a floating pitch for the machine.
       const mid = height / 2,
@@ -207,6 +212,42 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
         for (let x = 0; x < width + 4; x += 3) ctx.lineTo(x, yAt(x) + offset)
         stroke(color, weight)
       }
+      // Reserve complete labels before drawing. Neither the diagonal clip
+      // nor a neighboring bearing may cut through a live measurement.
+      const labels: { x: number; y: number; w: number; text: string }[] = []
+      const fontSize = clamp(10 * unit, 9, 14)
+      ctx.font = '500 ' + fontSize + 'px monospace'
+      const labelH = fontSize + 4
+      function label(text: string, cx: number, cy: number) {
+        const w = ctx.measureText(text).width + 6,
+          x = cx - w / 2,
+          y = cy - labelH / 2
+        if (
+          x < 3 ||
+          y < 3 ||
+          x + w > width - 3 ||
+          y + labelH > height - 3 ||
+          x + w > min(edge(y), edge(y + labelH)) - 5 * unit
+        )
+          return false
+        const overlap = (u: number, v: number, r: number) =>
+          hypot(max(0, Math.abs(u - cx) - w / 2), max(0, Math.abs(v - cy) - labelH / 2)) < r
+        if (overlap(split, mid, 15 * unit)) return false
+        for (const s of shafts)
+          if (overlap(s.x, s.y, s.radius * 0.83) || overlap(s.pinX, s.pinY, s.disc * 0.49 + 2)) return false
+        if (labels.some((l) => Math.abs(y - l.y) < labelH + 2 && x < l.x + l.w + 2 && l.x < x + w + 2))
+          return false
+        labels.push({ x, y, w, text })
+        return true
+      }
+      function arrow(x: number, y: number, angle: number, size: number) {
+        ctx.beginPath()
+        for (const sign of [-1, 1]) {
+          ctx.moveTo(x, y)
+          ctx.lineTo(x - size * cos(angle + sign * 0.45), y - size * sin(angle + sign * 0.45))
+        }
+        stroke(blue, 1)
+      }
       function axis({ x, y, disc, radius, angle, pinX, pinY, k }: Axis) {
         ctx.setLineDash([3 * unit, 3 * unit])
         arc(x, y, radius, blue, 0.7)
@@ -235,15 +276,42 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
         const sign = k % 2 ? 1 : -1
         const a = ((angle % tau) + tau) % tau
         arc(x, y, radius * 0.74, blue, 1, 0, a)
-        const dx = radius * 0.89,
-          dy = sign * radius * 1.16
-        line(x + disc * 0.6, y + disc * 0.8 * sign, x + dx, y + dy, blue, 0.8)
-        line(x + dx, y + dy, x + dx + 32 * unit, y + dy, blue, 0.8)
-        ctx.fillStyle = blue
-        ctx.font = '500 ' + 10 * unit + 'px monospace'
-        ctx.fillText('R' + disc.toFixed(1), x + dx + 2 * unit, y + dy - 3 * unit)
-        const ty = clamp(y - sign * (radius + 15 * unit), 16 * unit, height - 10 * unit)
-        ctx.fillText(((a * 360) / tau).toFixed(1) + '°', x - 18 * unit, ty)
+        // The arc arrow follows the measured crank pin. Report clockwise
+        // displacement relative to the local horizontal, modulo one turn.
+        arrow(
+          x + radius * 0.74 * cos(a),
+          y + radius * 0.74 * sin(a),
+          a + Math.PI / 2,
+          min(radius * 0.21, 5 * unit),
+        )
+        const degrees = (a * 180) / Math.PI
+        const angleText = ((Math.round(degrees * 10) / 10) % 360).toFixed(1) + '°'
+        const sideY = radius + fontSize * 1.35
+        for (const sy of [-sign, sign]) {
+          if (label(angleText, x, y + sy * sideY) || label(angleText, x, y + sy * (sideY + labelH + 2))) break
+        }
+        const note = 'R' + disc.toFixed(1)
+        const halfWidth = ctx.measureText(note).width * 0.5 + 3
+        // Choose the best free quadrant around the moving axle. Place the
+        // arrow at the true rim and preserve the elbow attached to its label.
+        for (const [sx, sy] of [
+          [1, sign],
+          [-1, sign],
+          [1, -sign],
+          [-1, -sign],
+        ]) {
+          const ex = x + sx * radius * 0.89,
+            ey = y + sy * (radius * 1.13 + fontSize * 0.55)
+          const cx = ex + sx * (halfWidth + 3 * unit)
+          if (!label(note, cx, ey)) continue
+          const dir = Math.atan2(ey - y, ex - x)
+          const x0 = x + cos(dir) * disc,
+            y0 = y + sin(dir) * disc
+          line(x0, y0, ex, ey, blue, 0.8)
+          line(ex, ey, cx, ey, blue, 0.8)
+          arrow(x0, y0, dir + Math.PI, min(4 * unit, disc * 0.56))
+          break
+        }
       }
 
       function blueprint() {
@@ -273,11 +341,20 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
             line(s.pinX - unit * 3, y + unit * 3, s.pinX + unit * 3, y - unit * 3, blue, 0.9)
           }
           line(l.pinX, y, r.pinX, y, blue, 0.8)
-          ctx.fillStyle = blue
-          ctx.font = '500 ' + 10 * unit + 'px monospace'
-          ctx.fillText((r.pinX - l.pinX).toFixed(2), (l.pinX + r.pinX) / 2 - 17 * unit, y - 4 * unit)
+          // The quantity is a horizontal projection between moving pins.
+          const span = (r.pinX - l.pinX).toFixed(2)
+          const cx = (l.pinX + r.pinX) / 2
+          if (!label(span, cx, y - labelH * 0.63)) label(span, cx, y + labelH * 0.63)
         }
-        for (const s of shafts) if (s.x - pitch < edge(0)) axis(s)
+        for (const s of shafts) if (s.x - pitch < max(edge(0), edge(height))) axis(s)
+        ctx.textBaseline = 'middle'
+        ctx.textAlign = 'center'
+        for (const l of labels) {
+          ctx.fillStyle = paper + 'ef'
+          ctx.fillRect(l.x, l.y, l.w, labelH)
+          ctx.fillStyle = blue
+          ctx.fillText(l.text, l.x + l.w / 2, l.y + labelH / 2)
+        }
       }
 
       function plasma(s: Axis) {
@@ -312,10 +389,21 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
         if (dark) ctx.globalCompositeOperation = 'lighter'
         // Re-evaluate the same moving axle at prior timestamps. The trail
         // is frame-rate independent and remains visible on the first frame.
+        // Layer a velocity-aligned taper beneath discrete sparkles.
+        const history = Array.from({ length: 176 }, (_, i) =>
+          pin(k, mechanics - (i / 175) * 1.55, pitch, height, lift),
+        )
+        for (let pass = 0; pass < 9; pass++) {
+          const head = pass * 19
+          ctx.beginPath()
+          for (let j = head; j <= head + 19; j++) ctx.lineTo(history[j].pinX, history[j].pinY)
+          ctx.globalAlpha = 0.8 * (1 - pass / 9) ** 2
+          stroke(hue, 2.35 - 0.18 * pass)
+        }
         for (let i = 175; i >= 0; --i) {
           const u = i / 175,
             shift = (seeds[i] * 2 - 1) * disc * u
-          const old = pin(k, mechanics - u * 1.55, pitch, height, lift)
+          const old = history[i]
           const tx = old.pinX + shift * cos(old.angle),
             ty = old.pinY + shift * sin(old.angle)
           ctx.globalAlpha = (1 - u) ** 1.5
@@ -366,7 +454,7 @@ export default function SpatialClipWipe(props: SpatialClipWipeProps = {}) {
             r = shafts[i]
           line(l.pinX, l.pinY, r.pinX, r.pinY, '#c8e8ff9c', 0.9)
         }
-        for (const s of shafts) if (s.x + pitch > edge(height)) plasma(s)
+        for (const s of shafts) if (s.x + pitch > min(edge(0), edge(height))) plasma(s)
       }
 
       for (const left of [true, false]) {

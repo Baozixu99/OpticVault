@@ -1,7 +1,7 @@
 'use client'
 import { useRef, useLayoutEffect, useId } from 'react'
 
-export type Metric = { label: string; value: number; change: number; color: string }
+export type Metric = { label: string; value: number; change: number; color: string; history?: number[] }
 export type LiquidGlassMetricsProps = {
   theme?: 'light' | 'dark'
   lang?: 'zh' | 'en'
@@ -16,10 +16,28 @@ export type LiquidGlassMetricsProps = {
   glow?: number
   bars?: number
 }
-const sample = [
-  { label: 'GPU', value: 84, change: 8.2, color: '#2563eb' },
-  { label: 'NPU', value: 68, change: 4.7, color: '#8545f6' },
-  { label: 'RAM', value: 57, change: -2.4, color: '#06a39d' },
+const sample: Metric[] = [
+  {
+    label: 'GPU',
+    value: 84,
+    change: 8.2,
+    color: '#2563eb',
+    history: [36, 50, 62, 51, 38, 46, 71, 66, 48, 31, 42, 78, 89, 73, 47, 56, 62, 76, 90, 83, 66, 49, 65, 80],
+  },
+  {
+    label: 'NPU',
+    value: 68,
+    change: 4.7,
+    color: '#8545f6',
+    history: [61, 78, 88, 72, 54, 64, 57, 48, 40, 48, 62, 80, 74, 59, 52, 71, 84, 78, 64, 40, 27, 36, 49, 63],
+  },
+  {
+    label: 'RAM',
+    value: 57,
+    change: -2.4,
+    color: '#06a39d',
+    history: [39, 56, 78, 84, 63, 55, 28, 24, 35, 52, 71, 49, 34, 53, 62, 48, 35, 40, 72, 82, 68, 55, 45, 51],
+  },
 ]
 const shapes = [
   'M4 4h16v16H4z M9 9h6v6H9z M8 1v3m8-3v3M8 20v3m8-3v3M1 8h3m-3 8h3m16-8h3m-3 8h3',
@@ -29,8 +47,15 @@ const shapes = [
 ]
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
 
+// The demo traces end at each displayed value. For live input, only consume
+// readings supplied by the caller. A scalar record starts with a flat trace.
+function initialTrace(row: Metric) {
+  const series = row.history
+  return series?.length ? [...series.slice(-51), row.value] : [row.value, row.value]
+}
 export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) {
   const { data = sample, theme = 'light', glow = 0.65, runState = 'active' } = props
+  const valid = data.length > 0 && data.length <= 4
   const dark = theme === 'dark'
   const id = useId().replace(/:/g, '')
   const root = useRef<HTMLDivElement>(null)
@@ -43,6 +68,7 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
     invalidate.current()
   })
   useLayoutEffect(() => {
+    if (!valid) return
     const host = root.current!,
       chart = canvas.current!,
       ctx = chart.getContext('2d')!
@@ -59,6 +85,7 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
       bar: node.querySelector<HTMLElement>('[data-tube]')!,
       number: node.querySelector('strong')!,
       badge: node.querySelector('small')!,
+      history: initialTrace(prevData[i]),
       target: prevData[i].value,
       value: prevData[i].value,
       velocity: 0,
@@ -84,7 +111,7 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
       const w = chart.clientWidth,
         h = chart.clientHeight
       const dpr = Math.min(devicePixelRatio, p.maxDpr ?? 2, active ? 2 : 1.25)
-      const n = p.bars ?? 26
+      const n = Math.round(clamp(p.bars ?? 26, 12, 52))
       if (
         chart.width !== Math.round(w * dpr) ||
         chart.height !== Math.round(h * dpr) ||
@@ -113,17 +140,29 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
           return g
         })
       }
-      let mean = 0
       const randomize = p.action !== action
       rows.forEach((r, i) => {
         if (prevData !== data) {
-          r.target = data[i].value
+          const incoming = data[i]
+          const prior = prevData[i]
+          if (
+            prior.label !== incoming.label ||
+            JSON.stringify(prior.history) !== JSON.stringify(incoming.history)
+          ) {
+            r.history = initialTrace(incoming)
+          } else if (prior.value !== incoming.value) {
+            r.history.push(incoming.value)
+            if (r.history.length > 52) r.history.shift()
+          }
+          r.target = incoming.value
           r.delta = data[i].change
         }
         if (randomize) {
           const goal = 25 + Math.random() * 73
           r.delta = goal - r.target
           r.target = goal
+          r.history.push(goal)
+          if (r.history.length > 52) r.history.shift()
         }
         const steps = Math.max(1, Math.ceil(dt * 120)),
           step = dt / steps
@@ -134,9 +173,11 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
           r.speed += (((pointer.current === i && active ? 1 : 0) - r.hover) * 300 - r.speed * 23) * step
           r.hover += r.speed * step
         }
-        mean += r.value / rows.length
+        // Only relocate the highlight when its displayed value changes.
         const value = clamp(r.value, 0, 100)
-        r.bar.style.width = value + '%'
+        const fill = value.toFixed(2) + '%'
+        if (r.bar.style.width !== fill) r.bar.style.width = fill
+        r.bar.style.opacity = value === 0 ? '0' : '1'
         r.node.style.transform = 'scale(' + (1 + 0.038 * r.hover) + ')'
         r.node.style.backgroundColor =
           data[i].color +
@@ -159,21 +200,28 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
         bw = pitch * 0.76
       ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
       for (let i = 0; i < n; i++) {
-        const x = (i + 0.12) * pitch,
-          f = i / n,
-          phase = elapsed * 2.4
-        const wave =
-          0.33 +
-          0.27 * Math.sin(f * 13 - phase) +
-          0.14 * Math.cos(f * 19 + phase * 1.3) +
-          0.1 * Math.cos(i * 3.7 + phase) +
-          mean * 0.0031
-        const bh = clamp(wave, 0.14, 0.99) * (h - 9),
-          y = h - bh - 4
+        const x = (i + 0.12) * pitch
+        const channel = Math.floor((i * rows.length) / n)
+        const row = rows[channel]
+        const end = Math.ceil(((channel + 1) * n) / rows.length)
+        const bin = end - i - 1
+        const history = row.history
+        // Each channel gets its own time window, with a live spring at the right.
+        const sample = bin === 0 ? row.value : history[Math.max(0, history.length - 1 - bin)]
+        const bh = Math.max(1, clamp(sample / 100) * (h - 9))
+        const y = h - bh - 4
+        const scan = Math.exp(-(((i + 0.5) / n - (((elapsed * 0.36) % 1.2) - 0.1)) ** 2) * 124)
+        ctx.globalAlpha = clamp(0.88 + scan * 0.12 + row.hover * 0.1)
         ctx.beginPath()
-        ctx.roundRect(x, y, bw, bh, bw / 2)
+        const radius = Math.min(bw, bh) * 0.5
+        ctx.moveTo(x + radius, y)
+        ctx.arcTo(x + bw, y, x + bw, y + bh, radius)
+        ctx.arcTo(x + bw, y + bh, x, y + bh, radius)
+        ctx.arcTo(x, y + bh, x, y, radius)
+        ctx.arcTo(x, y, x + bw, y, radius)
+        ctx.closePath()
         ctx.shadowColor = colors[i] + (dark ? 'e0' : '78')
-        ctx.shadowBlur = (dark ? 12 : 6) * (p.glow ?? 0.65) * dpr
+        ctx.shadowBlur = (dark ? 12 : 6) * (p.glow ?? 0.65) * dpr * (1 + scan + row.hover)
         ctx.shadowOffsetY = 2
         ctx.fillStyle = colors[i] + 'cc'
         ctx.fill()
@@ -185,10 +233,20 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
         ctx.lineWidth = 0.85
         ctx.stroke()
         ctx.beginPath()
-        ctx.ellipse(x + bw * 0.45, y + bw * 0.28, bw * 0.24, bw * 0.11, -0.25, 0, Math.PI * 2)
-        ctx.fillStyle = '#fff9'
+        ctx.ellipse(x + bw * 0.45, y + radius * 0.62, radius * 0.55, radius * 0.24, -0.25, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.54 + 0.42 * scan) + ')'
         ctx.fill()
+        const band = (elapsed * 0.58 - i * 0.014) % 1
+        if (band > 0 && band < 1 && bh > bw) {
+          const shine = ctx.createLinearGradient(x, y + bh * (1 - band) - bw, x, y + bh * (1 - band) + bw)
+          shine.addColorStop(0, '#ffffff00')
+          shine.addColorStop(0.5, 'rgba(255,255,255,' + 0.3 * Math.sin(band * Math.PI) + ')')
+          shine.addColorStop(1, '#ffffff00')
+          ctx.fillStyle = shine
+          ctx.fillRect(x + bw * 0.12, y + radius, bw * 0.76, bh - 2 * radius)
+        }
       }
+      ctx.globalAlpha = 1
       if (!paused) {
         if (!sampleTime) sampleTime = now
         frames++
@@ -220,6 +278,7 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
         previous.runState !== p.runState ||
         previous.data !== p.data ||
         previous.action !== p.action ||
+        previous.glow !== p.glow ||
         previous.bars !== p.bars
       )
         redraw()
@@ -233,7 +292,11 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
       resize.disconnect()
       invalidate.current = () => {}
     }
-  }, [data.length])
+  }, [data.length, valid])
+  if (!valid)
+    return (
+      <div role="status">{props.lang === 'en' ? 'Provide one to four metrics' : '请提供 1 至 4 条指标'}</div>
+    )
   return (
     <div
       style={{
@@ -304,7 +367,7 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
             <span
               title={label}
               style={{
-                width: '3em',
+                width: 'clamp(3em,15%,8em)',
                 fontWeight: 600,
                 overflow: 'hidden',
                 whiteSpace: 'nowrap',
@@ -379,7 +442,9 @@ export default function LiquidGlassMetrics(props: LiquidGlassMetricsProps = {}) 
             <strong style={{ width: '2.7em', textAlign: 'right' }} />
             <small
               style={{
-                width: '4em',
+                width: '4.75em',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
                 textAlign: 'center',
                 fontSize: '.86em',
                 fontWeight: 600,

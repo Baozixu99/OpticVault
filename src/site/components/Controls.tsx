@@ -1,4 +1,4 @@
-import { useState, type ReactNode, useRef, useEffect } from 'react'
+import { useState, type ReactNode, useRef, useEffect, useLayoutEffect } from 'react'
 import { Check, Copy, Moon, Sun, X } from 'lucide-react'
 import { useUI } from '../i18n'
 import type { Theme } from '../../capsules/types'
@@ -78,7 +78,8 @@ export function CopyButton({
     </button>
   )
 }
-export const cli = (id: string) => 'npx shadcn@latest add ' + location.origin + '/r/' + id + '.json'
+export const cli = (id: string) =>
+  'npx shadcn@latest add ' + new URL('./r/' + id + '.json', document.baseURI).href
 
 export function Overlay({
   children,
@@ -93,7 +94,7 @@ export function Overlay({
 }) {
   const { t } = useUI()
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
     const original = document.body.style.overflow
     document.body.style.overflow = 'hidden'

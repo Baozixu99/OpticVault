@@ -13,8 +13,8 @@ export default {
     en: 'Drag a diagonal light curtain across a wave machine to turn CAD linework into luminous orbits.',
   },
   principle: {
-    zh: '振动轴承跟随两列反向行波。两侧在同一时刻读取轴心和曲柄坐标，再用互补的 Canvas 裁剪路径绘制。尾迹由过去时刻的解析轨迹重建。',
-    en: 'Two counter-propagating modes drive five bearings. Complementary Canvas clips share the exact same axle and crank positions. Re-evaluating earlier positions produces continuous trails independent of frame rate.',
+    zh: '振动轴承跟随两列反向行波。两侧共用轴心和曲柄坐标。左侧实时测量销轴水平间距、轴承半径和曲柄角，右侧按过去 1.55 秒的轨迹重建粒子尾迹。',
+    en: 'Two counter-propagating modes drive five bearings. Both Canvas clips share one set of axle and crank coordinates. Live dimensions measure horizontal pin spacing, hub radius and crank angle. A 1.55-second analytic history drives the luminous trails.',
   },
   hint: { zh: '按住拖动光幕，松开恢复扫掠', en: 'Drag the curtain. Release to resume the sweep.' },
   controls: {

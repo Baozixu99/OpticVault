@@ -47,12 +47,15 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-.restoring {
+.snapshot {
   position: absolute;
   inset: 0;
   z-index: 6;
   pointer-events: none;
-  animation: restore 0.2s ease-out forwards;
+  background: var(--card);
+}
+.restoring {
+  animation: restore 0.16s ease-out forwards;
 }
 @keyframes restore {
   0%,
@@ -294,6 +297,8 @@ kbd,
 .card {
   position: relative;
   display: grid;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 52px minmax(0, 1fr) 38px;
   background: linear-gradient(150deg, var(--glass), transparent 38%), var(--card);
   border: 1px solid var(--edge);
@@ -326,6 +331,65 @@ kbd,
 }
 .card-title {
   padding-top: 5px;
+}
+.card-title,
+.card-base {
+  position: relative;
+  min-width: 0;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--glass) 52%, transparent), transparent);
+}
+.card-title h2,
+.probe,
+.probe > span {
+  min-width: 0;
+}
+.card-title h2 button,
+.probe > span {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-base .engine,
+.card-title .number {
+  flex-shrink: 0;
+}
+.grid-toggle {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+}
+.grid-toggle[aria-pressed='true'] {
+  background: var(--blue);
+  color: var(--panel);
+  border-color: var(--blue);
+}
+.card-title .launch {
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: 0 2px 5px #2866b50a;
+}
+.card-base .probe {
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:535px) {
+  .card-base .interact {
+    display: none;
+  }
+}
+@container (max-width:320px) {
+  .card-base .probe,
+  .card-base .engine {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .card-base .probe > span {
+    padding-right: 5px;
+    margin-right: 1px;
+  }
+  .card-base .engine svg {
+    display: none;
+  }
 }
 h2 {
   font-size: 16px;
@@ -957,6 +1021,28 @@ pre {
     border-radius: 16px;
   }
   .stage {
-    grid-template-rows: 54px 1fr 50px;
+    grid-template-rows: 54px minmax(0, 1fr) auto;
+  }
+  .lab-base {
+    padding-block: 8px;
+    min-height: 50px;
+  }
+  .lab-base > span:first-child {
+    overflow-wrap: anywhere;
+  }
+  .stage-tools {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .stage-tools > .icon {
+    flex: none;
+  }
+  .stage-tools .segment {
+    flex-shrink: 0;
+  }
+  .card-title .launch {
+    width: 34px;
+    height: 34px;
   }
 }

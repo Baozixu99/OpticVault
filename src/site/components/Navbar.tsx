@@ -62,7 +62,7 @@ export function Navbar(p: Props) {
       <header className="topbar">
         <div className="wrapper flex items-center">
           <a className="brand inline-flex items-center" href="./">
-            <img src="/optic.svg" alt="" width="36" height="36" />
+            <img src="./optic.svg" alt="" width="36" height="36" />
             OpticVault
           </a>
           <span className="version">v1.0</span>

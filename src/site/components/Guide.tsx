@@ -36,10 +36,10 @@ export function Guide({ initial, close }: { initial?: string; close: () => void 
       )}
       <h3>{t.ai}</h3>
       <div className="links flex gap-5">
-        <a target="_blank" rel="noreferrer" href="/llms.txt">
+        <a target="_blank" rel="noreferrer" href="./llms.txt">
           {t.catalog} <ArrowUpRight size={15} />
         </a>
-        <a target="_blank" rel="noreferrer" href="/llms-full.txt">
+        <a target="_blank" rel="noreferrer" href="./llms-full.txt">
           {t.manualFull} <ArrowUpRight size={15} />
         </a>
       </div>

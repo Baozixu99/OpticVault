@@ -13,8 +13,8 @@ export default {
     en: 'An articulated arm chases the pointer while six silk ribbons retain momentum through sudden stops.',
   },
   principle: {
-    zh: 'FABRIK 在末端和基座之间双向迭代，逐节恢复长度并限制转角。120 Hz 定步长韦尔莱积分使丝带受重力与风场驱动，再通过九轮距离松弛传递关节运动。',
-    en: 'FABRIK alternates tip and base constraints while preserving link lengths and limiting each bend. A 120 Hz Verlet integrator advances the silk under gravity and wind. Nine relaxation passes transfer motion from the moving anchors.',
+    zh: 'FABRIK 在末端和基座之间双向迭代，逐节恢复长度并限制转角。轴承弧指示转角。120 Hz 韦尔莱积分和九轮约束松弛让渐轻的丝带在机械臂急停后继续甩动，光迹记录真实的末端位置。',
+    en: 'FABRIK alternates tip and base constraints while preserving link lengths and limiting each bend. Bearing arcs show relative rotation. The tapered silk uses 120 Hz Verlet steps with nine mass-weighted relaxation passes. Its trace records actual tip positions after the arm stops.',
   },
   hint: {
     zh: '移动指针引导末端，急停观察鞭梢效应',

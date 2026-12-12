@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from 'react'
+import { useCallback, useState, useRef, useLayoutEffect } from 'react'
 import { usePool, type Mode } from './ViewportScheduler'
 // Capture the frame before WebGL teardown. Keep the synchronous encoder small
 // and replace the preview with the full-size WebP once it finishes encoding.
@@ -37,11 +37,23 @@ export function useCapsuleLifecycle(gpu: boolean) {
   const [cap, setCap] = useState(1.25)
   const generation = useRef(0)
   const [snapshot, setSnapshot] = useState('')
+  const [ready, setReady] = useState(false)
+  const onReady = useCallback(() => {
+    // A late high-resolution encode cannot replace a frame that already resumed.
+    generation.current++
+    setReady(true)
+  }, [])
+  useLayoutEffect(() => {
+    if (!ready || !snapshot) return
+    const expiry = window.setTimeout(() => setSnapshot(''), 300)
+    return () => window.clearTimeout(expiry)
+  }, [ready, snapshot])
   useLayoutEffect(
     () =>
       pool.observe(frame.current!, gpu, (next) => {
         if (next !== 'hibernated') setVisited(true)
         if (gpu && next === 'hibernated') {
+          setReady(false)
           const canvas = surface.current?.querySelector('canvas')
           if (canvas && canvas.width && canvas.height) {
             try {
@@ -67,6 +79,8 @@ export function useCapsuleLifecycle(gpu: boolean) {
     frame,
     surface,
     snapshot,
+    ready,
+    onReady,
     state,
     maxDpr,
     focus,

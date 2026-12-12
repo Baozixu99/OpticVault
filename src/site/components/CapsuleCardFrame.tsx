@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { ArrowUpRight, Box, Cpu, PenTool, Layers, Activity, Pause, Move3D } from 'lucide-react'
+import { ArrowUpRight, Box, Cpu, PenTool, Layers, Activity, Pause, Move3D, Grid3X3 } from 'lucide-react'
 import type { Entry, Stats } from '../../capsules/types'
 import { useCapsuleLifecycle } from '../../scheduler/useCapsuleLifecycle'
 import { useUI } from '../i18n'
@@ -8,9 +8,11 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
   const { theme, lang, t } = useUI()
   const { Component, engine, size, title, order } = item
   const Engine = engineIcons[engine]
-  const { mounted, state, focus, surface, snapshot, frame, maxDpr } = useCapsuleLifecycle(
+  const { mounted, state, focus, surface, snapshot, ready, onReady, frame, maxDpr } = useCapsuleLifecycle(
     engine === 'Three.js' || engine === 'WebGL2',
   )
+  const [grid, toggleGrid] = useState(false)
+  const gridLabel = item.controls.vectorGrid?.label[lang]
   const [stats, report] = useState<Stats>()
   const asleep = state === 'hibernated'
   const paused = state === 'paused'
@@ -23,6 +25,7 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
       data-id={item.id}
       data-gpu={engine === 'Three.js' || engine === 'WebGL2'}
       data-state={state}
+      data-ready={ready}
       onPointerEnter={() => focus(true)}
       onPointerLeave={() => focus(false)}
       onPointerCancel={() => focus(false)}
@@ -38,9 +41,21 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
             {name}
           </button>
         </h2>
+        {gridLabel && (
+          <button
+            type="button"
+            className="icon grid-toggle ml-auto"
+            aria-pressed={grid}
+            title={gridLabel}
+            aria-label={gridLabel}
+            onClick={() => toggleGrid((v) => !v)}
+          >
+            <Grid3X3 size={16} />
+          </button>
+        )}
         <button
           aria-label={t.open + ' · ' + name}
-          className="icon launch ml-auto"
+          className={'icon launch' + (gridLabel ? '' : ' ml-auto')}
           title={t.open}
           onClick={() => open(item)}
         >
@@ -48,19 +63,19 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
         </button>
       </div>
       <div className="surface" ref={surface}>
-        {!mounted ? (
-          snapshot && <img className="snapshot" alt="" src={snapshot} />
-        ) : (
-          <>
-            {snapshot && <img alt="" className="snapshot restoring" src={snapshot} />}
-            <Component
-              theme={theme}
-              lang={lang}
-              runState={asleep ? 'paused' : state}
-              maxDpr={maxDpr}
-              onTelemetry={report}
-            />
-          </>
+        {snapshot && (
+          <img alt="" className={mounted && ready ? 'snapshot restoring' : 'snapshot'} src={snapshot} />
+        )}
+        {mounted && (
+          <Component
+            theme={theme}
+            lang={lang}
+            runState={asleep ? 'paused' : state}
+            maxDpr={maxDpr}
+            onTelemetry={report}
+            onReady={onReady}
+            {...(gridLabel ? { vectorGrid: grid } : {})}
+          />
         )}
       </div>
       <div className="card-base flex items-center">

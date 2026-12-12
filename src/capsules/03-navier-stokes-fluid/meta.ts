@@ -13,8 +13,8 @@ export default {
     en: 'Twin spiraling jets release three dyes. Direct their flow with the speed and direction of a gesture.',
   },
   principle: {
-    zh: '半拉格朗日法在两组浮点帧缓冲上平流速度和染料。涡度约束补偿细节耗散，18 次雅可比迭代求解压强，再减去压强梯度。染料浓度在明亮环境下按比尔–朗伯定律吸收光线，在暗处产生等离子辉光。',
-    en: 'Semi-Lagrangian transport advects velocity and pigment on separate floating-point ping-pong grids. Vorticity confinement restores small eddies. A pressure projection subtracts the gradient after 18 Jacobi iterations. Dye absorbs light through Beer–Lambert transmission or emits plasma in the dark.',
+    zh: '半拉格朗日中点回溯平流速度与染料，涡度约束恢复细涡。18 次雅可比迭代后减去压强梯度。逐个检查浮点帧缓冲，必要时切换到 RGBA16F、定点编码 RGBA8 或 CPU 网格。浅色用比尔–朗伯吸收，暗色呈现等离子辉光。',
+    en: 'Semi-Lagrangian midpoint transport advects momentum and dye. Vorticity confinement recovers small eddies and 18 Jacobi steps solve the pressure projection. GPU allocations fall back to RGBA16F, packed RGBA8 or a CPU grid. The ink uses Beer–Lambert transmission or emits plasma in the dark.',
   },
   hint: { zh: '划动注入染料与动量', en: 'Sweep to inject dye and momentum' },
   controls: {

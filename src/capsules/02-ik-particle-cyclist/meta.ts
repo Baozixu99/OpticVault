@@ -13,8 +13,8 @@ export default {
     en: 'A cycling pelican built from thousands of particles keeps both feet locked to opposing pedals.',
   },
   principle: {
-    zh: '曲柄相差 180°，用余弦定理解出两侧膝关节。路面位移等于轮缘弧长。粒子在运动骨骼的局部坐标系中做阻尼振动，离开指针涡流后重新贴合锚点。',
-    en: 'The law of cosines locates both knees from crank pins offset by 180°. Ground displacement equals wheel arc length. Each particle is a damped spring in the moving frame of its anchor, so displaced flecks rejoin the rig without pedal lag.',
+    zh: '曲柄相差 180°，用余弦定理解出两侧膝关节。路面位移等于轮缘弧长，传动链沿大小齿轮的公切线移动。骨架、羽翼和尾迹采用分层刚度与阻尼，回弹依次放缓。',
+    en: 'The law of cosines locates both knees from crank pins offset by 180°. The road follows wheel arc length and the chain slides along common sprocket tangents. Moving-frame springs use separate stiffness and damping for the rigid frame, feather layers and wake.',
   },
   hint: {
     zh: '划过羽翼吹散粒子，开启骨骼观察踏板',

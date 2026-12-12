@@ -9,6 +9,7 @@ export type BaseProps = {
   runState?: RunState
   maxDpr?: number
   timeScale?: number
+  onReady?: () => void
   onTelemetry?: (stats: Stats) => void
 }
 export type Local = { zh: string; en: string }

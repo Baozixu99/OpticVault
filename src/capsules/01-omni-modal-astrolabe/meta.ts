@@ -9,8 +9,8 @@ export default {
   engine: 'Three.js',
   title: { zh: '多模态感官轨道仪', en: 'Multimodal Astrolabe' },
   description: {
-    zh: '五条信号轨道环绕融合核，节点大小标示信号强度。',
-    en: 'Five channels orbit a fusion core. Node size encodes signal strength.',
+    zh: '五条轨道环绕融合核，放大后可查看各模态的平均信号强度。',
+    en: 'Five channels orbit the fusion core. Enter the core to inspect each channel’s mean signal strength.',
   },
   principle: {
     zh: '在独立倾斜的极坐标带上采样声波、视频帧、位姿、词元与智能体事件。二次贝塞尔光束逐帧锁定旋转中的节点，晶面按视线折射和菲涅尔项着色。',

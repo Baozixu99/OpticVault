@@ -13,6 +13,7 @@ export type OmniModalAstrolabeProps = {
   lang?: 'zh' | 'en'
   timeScale?: number
   maxDpr?: number
+  onReady?: () => void
   onTelemetry?: (stats: { fps: number; metric: string }) => void
   data?: ModalityEvent[]
   action?: number
@@ -49,8 +50,36 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
   useLayoutEffect(() => {
     const host = container.current!
     const tip = tooltip.current!
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
-    const canvas = renderer.domElement
+    const canvas = document.createElement('canvas')
+    const options = { alpha: true, antialias: true, preserveDrawingBuffer: true }
+    const context = canvas.getContext('webgl2', options) as WebGL2RenderingContext | null
+    if (!context) {
+      const note = document.createElement('div')
+      note.setAttribute('role', 'status')
+      Object.assign(note.style, {
+        height: '100%',
+        display: 'grid',
+        placeItems: 'center',
+        textAlign: 'center',
+        padding: '0 16px',
+        color: props.theme === 'dark' ? '#c7e0ff' : '#2a4271',
+      })
+      host.prepend(note)
+      refresh.current = () => {
+        note.textContent =
+          input.current.lang === 'en'
+            ? 'WebGL2 is unavailable. Enable graphics acceleration to use this instrument.'
+            : 'WebGL2 不可用，请启用图形加速后重试。'
+        note.style.color = input.current.theme === 'dark' ? '#c7e0ff' : '#2a4271'
+      }
+      refresh.current()
+      input.current.onReady?.()
+      return () => {
+        refresh.current = () => {}
+        note.remove()
+      }
+    }
+    const renderer = new THREE.WebGLRenderer({ canvas, context, ...options })
     Object.assign(canvas.style, {
       display: 'block',
       width: '100%',
@@ -102,6 +131,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         varying vec3 ink;
         void main(){
           ink=tint;
+          if(diameter<=0.){gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; return;}
           vec4 mv=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*mv;
           gl_PointSize=clamp(diameter*scale/max(.01,-mv.z),1.,300.);
@@ -152,33 +182,39 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       projection.copy(v).project(camera)
       return { x: ((projection.x + 1) * width) / 2, y: ((1 - projection.y) * height) / 2, z: projection.z }
     }
-    let picked = -1
-    function focus(candidates: THREE.Vector3[], label: (i: number) => string) {
-      let distance = 18
-      picked = -1
-      if (!drag && px >= 0 && input.current.runState !== 'ambient') {
-        for (let i = 0; i < candidates.length; i++) {
-          const { x, y, z } = project(candidates[i])
-          const d = Math.hypot(px - x, py - y)
-          if (Math.abs(z) < 1 && d < distance) {
-            distance = d
-            picked = i
-          }
+    let picked = -1,
+      pressed = -1,
+      pointer = -1
+    let candidates: THREE.Vector3[] = []
+    // Resolve the press against the projected frame. Hover state is cleared
+    // during a drag, and touch pointers can press before the first hover.
+    function pick() {
+      let distance = 18,
+        winner = -1
+      for (let i = 0; i < candidates.length; i++) {
+        const { x, y, z } = project(candidates[i])
+        const d = Math.hypot(px - x, py - y)
+        if (Math.abs(z) < 1 && d < distance) {
+          distance = d
+          winner = i
         }
       }
+      return winner
+    }
+    function focus(positions: THREE.Vector3[], label: (i: number) => string) {
+      candidates = positions
+      picked = !drag && px >= 0 && (input.current.runState ?? 'active') === 'active' ? pick() : -1
       canvas.style.cursor = drag ? 'grabbing' : picked >= 0 ? 'pointer' : 'grab'
       tip.hidden = picked < 0
-      if (picked >= 0) {
-        const { x, y } = project(candidates[picked])
-        const text = label(picked)
-        if (tip.textContent !== text) tip.textContent = text
-        tip.style.transform =
-          'translate(' +
-          clamp(x + 13, 0, width - tip.offsetWidth - 3) +
-          'px,' +
-          clamp(y - 32, 3, height - 30) +
-          'px)'
-      }
+      if (picked < 0) return
+      const { x, y } = project(candidates[picked])
+      const text = label(picked)
+      if (tip.textContent !== text) tip.textContent = text
+      const w = tip.offsetWidth,
+        h = tip.offsetHeight
+      let left = clamp(x + w + 20 > width ? x - w - 13 : x + 13, 5, Math.max(5, width - w - 5))
+      let top = clamp(y - h - 7 < 5 ? y + 11 : y - h - 7, 5, Math.max(5, height - h - 5))
+      tip.style.transform = 'translate(' + left + 'px,' + top + 'px)'
     }
     function rotate(x: number, y: number) {
       rig.rotateOnWorldAxis(new V(0, 1, 0), x)
@@ -186,7 +222,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
     }
     let travel = 0
     function move(e: PointerEvent) {
-      if (input.current.runState === 'paused') return
+      if (input.current.runState === 'paused' || (drag && pointer !== e.pointerId)) return
       const rect = canvas.getBoundingClientRect()
       const x = e.clientX - rect.left,
         y = e.clientY - rect.top
@@ -203,15 +239,29 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       py = y
     }
     function down(e: PointerEvent) {
-      if (e.button !== 0 || input.current.runState === 'paused') return
+      if (drag || e.button !== 0 || input.current.runState === 'paused') return
       move(e)
+      pointer = e.pointerId
+      pressed = pick()
       drag = true
       travel = velocityX = velocityY = 0
       canvas.setPointerCapture(e.pointerId)
     }
     function up(e: PointerEvent) {
-      if (drag && e.type === 'pointerup' && travel < 5) fire(picked)
+      if (pointer !== e.pointerId) return
+      if (
+        drag &&
+        e.type === 'pointerup' &&
+        travel < 5 &&
+        Math.hypot(
+          e.clientX - canvas.getBoundingClientRect().left - px,
+          e.clientY - canvas.getBoundingClientRect().top - py,
+        ) < 5 &&
+        input.current.runState !== 'paused'
+      )
+        fire(pressed)
       drag = false
+      pointer = pressed = -1
     }
     function leave() {
       px = py = -1000
@@ -222,6 +272,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       pointerdown: down,
       pointerup: up,
       pointercancel: up,
+      lostpointercapture: up,
       pointerleave: leave,
     }
     for (const [key, fn] of Object.entries(events)) canvas.addEventListener(key, fn as EventListener)
@@ -260,7 +311,8 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       '#36ef8a',
     ].map(ink)
     // A polar strip per modality. Analytic coverage keeps divisions sharp at every tilt.
-    const wave = { value: 1 }
+    const wave = { value: 1 },
+      orbitOpacity = { value: 1 }
     function orbit(parent: THREE.Object3D, index: number, radius: number) {
       const geometry = new THREE.PlaneGeometry(tau, 0.48, 384, 1)
       const material = shade(
@@ -276,7 +328,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         }
       `,
         `
-        uniform float time,kind,dark,wave;
+        uniform float time,kind,dark,wave,orbitOpacity;
         uniform vec3 hue;
         varying vec2 polar;
         float stroke(float d,float size) {
@@ -315,10 +367,16 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
             alpha+=.43*stroke(r+.11,.005);
           }
           alpha+=exp(-r*r*116.)*(.05+.17*beam+.12*dark);
-          gl_FragColor=vec4(col*(1.+.5*beam),min(1.,alpha));
+          gl_FragColor=vec4(col*(1.+.5*beam),orbitOpacity*min(1.,alpha));
         }
       `,
-        { radius: { value: radius }, kind: { value: index }, hue: { value: tones[index] }, wave },
+        {
+          radius: { value: radius },
+          kind: { value: index },
+          hue: { value: tones[index] },
+          wave,
+          orbitOpacity,
+        },
       )
       const mesh = new THREE.Mesh(geometry, material)
       mesh.frustumCulled = false
@@ -353,7 +411,9 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         float sky=.5+.5*N.y;
         vec3 bounce=mix(vec3(.54,.18,1.),vec3(.09,.86,1.),sky);
         vec3 c=mix(tint,bounce,.76*band);
-        c=mix(c,vec3(.88,.99,1.),.63*sky*band+windowLight);
+        c=mix(c,vec3(.88,.99,1.),min(.9,.63*sky*band+windowLight));
+        float caustic=pow(.5+.5*cos(13.*beam.y-8.*beam.x+N.x),18.);
+        c+=vec3(.24,.52,.8)*caustic*sky;
         c=mix(c,vec3(.015,.06,.35),f*(1.-dark));
         c+=dark*f*tint+vec3(.08,.085,.17)*sin(beam.x*34.+beam.y*19.);
         gl_FragColor=vec4(c,density*(.43+.45*f+.28*windowLight)*mix(1.,.58,dark));
@@ -426,7 +486,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       bend: number,
     ) {
       const progress = age / 0.97
-      trail.cloud.visible = progress < 1.84
+      trail.cloud.visible = progress >= 0 && progress < 1.84
       if (trail.cloud.visible) {
         ray.v0.copy(origin)
         ray.v1.lerpVectors(origin, destination, 0.5)
@@ -437,7 +497,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
           const fraction = i / 96
           const t = progress - 0.82 * fraction
           ray.getPoint(clamp(t, 0, 1), waypoint)
-          const wobble = 0.045 * fraction
+          const wobble = 0.045 * fraction * Math.sin(Math.PI * clamp(t, 0, 1))
           trail.xyz.setXYZ(
             i,
             waypoint.x + Math.sin(i * 21 + age * 9) * wobble,
@@ -463,7 +523,8 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
     }
     function lens(p: { zoom?: number }, dt: number) {
       if (lastZoom !== (p.zoom ?? 1)) target = lastZoom = p.zoom ?? 1
-      level += (clamp(target, 1, 3) - level) * (1 - Math.exp(-6 * dt))
+      level +=
+        (clamp(target, 1, 3) - level) * (input.current.runState === 'paused' ? 1 : 1 - Math.exp(-6 * dt))
       const close = THREE.MathUtils.smoothstep(level, 2, 3)
       const half = 3.17 - 1.49 * Math.min(1, level - 1) - 0.79 * close
       camera.position.z = 14.1 - 7.85 * Math.min(1, level - 1) - 5.18 * close
@@ -491,6 +552,14 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       return { track, local, world, phase }
     })
     const positions = bodies.map((b) => b.world)
+    const tracks = ['audio', 'video', 'spatial', 'text', 'agent']
+    const names = ['音频语音', '视频理解', '空间具身', '图文理解', '智能体']
+    const readings = tracks.map((track) => {
+      const active = data.filter((d) => d.track === track)
+      const mean = active.reduce((sum, d) => sum + d.strength, 0) / Math.max(1, active.length)
+      return { mean, first: data.findIndex((d) => d.track === track) }
+    })
+    const centers = tracks.map(() => new V())
     const nodes = points(scene, data.length, jewel, 5)
     const satellites = Array.from({ length: 7 }, (_, i) => {
       const octa = new THREE.LineSegments(
@@ -528,26 +597,30 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         v.z + radius * Math.sin(j * 0.62),
       )
       clusters.tint.setXYZ(i, tint.r, tint.g, tint.b)
-      clusters.diameter.setX(i, j ? 0.047 + 0.052 * Math.cos(j) ** 2 : 0.58)
+      clusters.diameter.setX(i, j ? 0.047 + 0.052 * Math.cos(j) ** 2 : 0.69)
     }
     clusters.update()
-    const stars = points(rig, 768, jewel, 1)
-    for (let i = 0; i < 768; i++) {
-      const k = i % 5,
-        a = i * 2.399 + 0.5 * Math.sin(i * 1.158),
-        r = radii[k] + 0.035 + 0.24 * Math.sin(i * 82.70431 + i * i * 0.83)
-      const v = new V(r * Math.cos(a), r * Math.sin(a), 0.064 * Math.sin(i * 21)).applyQuaternion(
-        rings[k].quaternion,
-      )
-      stars.xyz.setXYZ(i, v.x, v.y, v.z)
-      stars.tint.setXYZ(i, tones[k].r, tones[k].g, tones[k].b)
-      stars.diameter.setX(i, 0.037 + 0.054 * Math.sin(i) ** 6)
-    }
-    stars.update()
+    // Parent each moving band of fine particles to its own orbital plane.
+    const stars = rings.map((ring, k) => {
+      const samples = k < 3 ? 154 : 153
+      const field = points(ring, samples, jewel, 1)
+      for (let j = 0; j < samples; j++) {
+        const i = k + j * 5
+        const a = i * 2.399 + 0.5 * Math.sin(i * 1.158)
+        const r = radii[k] + 0.035 + 0.24 * Math.sin(i * 82.70431 + i * i * 0.83)
+        field.xyz.setXYZ(j, r * Math.cos(a), r * Math.sin(a), 0.064 * Math.sin(i * 21))
+        field.tint.setXYZ(j, tones[k].r, tones[k].g, tones[k].b)
+        field.diameter.setX(j, 0.037 + 0.054 * Math.sin(i) ** 6)
+      }
+      field.update()
+      return field.cloud
+    })
+    let internal = false
     let selected = 0,
       triggered = -20
     function fire(index: number) {
-      selected = index >= 0 ? index : (selected + 1) % data.length
+      const target = internal && index >= 0 ? readings[index].first : index
+      selected = target >= 0 ? target : (selected + 1) % data.length
       triggered = time.value
     }
     const origin = new V()
@@ -558,14 +631,30 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       updateCore(p.coreColor ?? '#346bff', (p.facets ?? 0.67) * (1 - close))
       core.rotation.set(0.62 + t * 0.24, 0.27 + t * 0.35, 0.17 + t * 0.07)
       wave.value = p.amplitude ?? 1
+      internal = close > 0.54
+      orbitOpacity.value = 1 - THREE.MathUtils.smoothstep(close, 0.02, 0.87)
       if (!drag) rig.rotateZ(dt * (p.spin ?? 0.055))
       rings.forEach((group, i) => {
+        group.visible = orbitOpacity.value > 0.003
+        stars[i].visible = close < 0.35
         group.rotation.y = 0.13 * Math.sin(0.35 * t + i * 2)
         const band = group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
         band.material.uniforms.hue.value = palette[i]
       })
       satellites.forEach((obj, i) => obj.rotation.set(i + t * 0.7, i * 0.47 + t * 0.65, i * 1.13))
       rig.updateMatrixWorld(true)
+      anchors.forEach((anchor, k) => {
+        centers[k].copy(anchor).applyMatrix4(core.matrixWorld)
+        const pulse = 0.9 + 0.11 * Math.sin(3.6 * t + k)
+        const hit = k === bodies[selected].track ? Math.exp(-((t - triggered - 0.97) ** 2) * 60) : 0
+        clusters.diameter.setX(
+          48 * k,
+          ((0.39 + 0.38 * readings[k].mean) * pulse + 0.35 * hit) * (internal && k === picked ? 1.24 : 1),
+        )
+        const color = palette[k]
+        clusters.tint.setXYZ(48 * k, color.r, color.g, color.b)
+      })
+      clusters.tint.needsUpdate = clusters.diameter.needsUpdate = true
       bodies.forEach(({ track, local, world, phase }, i) => {
         const a = phase + speeds[track] * t
         const z =
@@ -577,13 +666,32 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         nodes.tint.setXYZ(i, hue.r, hue.g, hue.b)
         nodes.diameter.setX(
           i,
-          (0.36 + 0.49 * data[i].strength) * (1 + 0.06 * Math.sin(t * 3 + i)) * (i === picked ? 1.35 : 1),
+          orbitOpacity.value *
+            (0.36 + 0.49 * data[i].strength) *
+            (1 + 0.06 * Math.sin(t * 3 + i)) *
+            (i === picked ? 1.35 : 1),
         )
       })
       nodes.update()
-      focus(positions, (i) => data[i].label + ' · ' + Math.round(data[i].strength * 100) + '%')
-      flash(origin, bodies[selected].world, palette[bodies[selected].track], t - triggered, 0.78)
+      if (internal) {
+        focus(
+          centers,
+          (k) => (p.lang === 'en' ? tracks[k] : names[k]) + ' · ' + Math.round(readings[k].mean * 100) + '%',
+        )
+      } else {
+        focus(positions, (i) => data[i].label + ' · ' + Math.round(data[i].strength * 100) + '%')
+      }
+      const destination = bodies[selected]
+      flash(
+        origin,
+        internal ? centers[destination.track] : destination.world,
+        palette[destination.track],
+        t - triggered,
+        internal ? 0.12 : 0.78,
+      )
     }
+    let contextLost = false,
+      ready = false
     let previousState = props.runState
     let last = 0,
       sampled = 0,
@@ -591,6 +699,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       raf = 0
     function tick(now: number, force = false) {
       raf = 0
+      if (contextLost) return
       const p = input.current
       const idle = p.runState === 'ambient',
         paused = p.runState === 'paused'
@@ -600,7 +709,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       const dt = paused || !last ? 0 : clamp((now - last) * 0.001, 0, 0.07) * (p.timeScale ?? 1)
       last = now
       time.value += dt
-      const ratio = Math.min(window.devicePixelRatio, p.maxDpr ?? (idle ? 1.25 : 2))
+      const ratio = Math.min(window.devicePixelRatio, Math.max(0.5, p.maxDpr ?? 2), idle ? 1.25 : 2)
       if (dpr !== ratio || width !== host.clientWidth || height !== host.clientHeight) {
         width = Math.max(1, host.clientWidth)
         height = Math.max(1, host.clientHeight)
@@ -623,8 +732,13 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         fire(-1)
       }
       renderer.render(scene, camera)
+      if (!ready && !renderer.getContext().isContextLost()) {
+        ready = true
+        p.onReady?.()
+      }
+      if (paused) return
       if (!sampled) sampled = now
-      frames++
+      else frames++
       if (now - sampled >= 500) {
         p.onTelemetry?.({
           fps: Math.round((frames * 1000) / (now - sampled)),
@@ -644,16 +758,40 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         if (previousState === 'paused' || input.current.runState === 'paused') {
           sampled = frames = 0
         }
+        if (input.current.runState === 'paused') {
+          if (pointer >= 0 && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
+          drag = false
+          pointer = pressed = -1
+          leave()
+        }
         previousState = input.current.runState
       }
       if (input.current.runState === 'paused' || !raf) resize()
     }
+    // Three restores its GPU state first. Resume with a zero time step, even
+    // for paused canvases that would otherwise remain blank until the next input.
+    function lost(event: Event) {
+      event.preventDefault()
+      contextLost = true
+      cancelAnimationFrame(raf)
+      raf = sampled = frames = 0
+      leave()
+    }
+    function restored() {
+      contextLost = false
+      dpr = 0
+      resize()
+    }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
     const observer = new ResizeObserver(resize)
     observer.observe(host)
     resize()
     return () => {
       refresh.current = () => {}
       observer.disconnect()
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       cancelAnimationFrame(raf)
       for (const [key, fn] of Object.entries(events)) canvas.removeEventListener(key, fn as EventListener)
       canvas.removeEventListener('wheel', wheel)
@@ -665,7 +803,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
         }
       })
       renderer.dispose()
-      renderer.forceContextLoss()
+      context.getExtension('WEBGL_lose_context')?.loseContext()
       canvas.remove()
     }
   }, [props.data])
@@ -683,6 +821,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
     >
       <div
         ref={tooltip}
+        data-ov-label=""
         hidden
         style={{
           position: 'absolute',
@@ -697,6 +836,12 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
           boxShadow: '0 3px 16px rgba(20,67,150,.2)',
           font: '600 12px/1.4 system-ui',
           maxWidth: '94%',
+          boxSizing: 'border-box',
+          whiteSpace: 'nowrap',
+          textOverflow: 'ellipsis',
+          overflow: 'hidden',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid #99b8e440',
         }}
       />
     </div>

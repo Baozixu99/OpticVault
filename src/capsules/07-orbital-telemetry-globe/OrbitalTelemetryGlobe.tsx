@@ -9,6 +9,7 @@ export type OrbitalTelemetryGlobeProps = {
   lang?: 'zh' | 'en'
   timeScale?: number
   maxDpr?: number
+  onReady?: () => void
   onTelemetry?: (stats: { fps: number; metric: string }) => void
   data?: TelemetryNode[]
   action?: number
@@ -21,17 +22,17 @@ export type OrbitalTelemetryGlobeProps = {
 const defaults: TelemetryNode[] = [
   { city: 'London', lat: 51.51, lon: -0.13, load: 82 },
   { city: 'New York', lat: 40.71, lon: -74.01, load: 70 },
+  { city: 'Paris', lat: 48.86, lon: 2.35, load: 92 },
   { city: 'São Paulo', lat: -23.55, lon: -46.63, load: 66 },
   { city: 'Lagos', lat: 6.45, lon: 3.39, load: 89 },
-  { city: 'Dubai', lat: 25.2, lon: 55.27, load: 47 },
-  { city: 'Singapore', lat: 1.35, lon: 103.82, load: 95 },
-  { city: 'Sydney', lat: -33.87, lon: 151.21, load: 56 },
-  { city: 'Tokyo', lat: 35.68, lon: 139.69, load: 64 },
-  { city: 'Shanghai', lat: 31.23, lon: 121.47, load: 98 },
   { city: 'Istanbul', lat: 41.01, lon: 28.98, load: 62 },
+  { city: 'Singapore', lat: 1.35, lon: 103.82, load: 95 },
   { city: 'Cape Town', lat: -33.92, lon: 18.42, load: 45 },
-  { city: 'Paris', lat: 48.86, lon: 2.35, load: 92 },
+  { city: 'Sydney', lat: -33.87, lon: 151.21, load: 56 },
+  { city: 'Shanghai', lat: 31.23, lon: 121.47, load: 98 },
   { city: 'Seattle', lat: 47.61, lon: -122.32, load: 73 },
+  { city: 'Tokyo', lat: 35.68, lon: 139.69, load: 64 },
+  { city: 'Dubai', lat: 25.2, lon: 55.27, load: 47 },
   { city: 'Reykjavík', lat: 64.15, lon: -21.94, load: 54 },
 ]
 
@@ -123,8 +124,36 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
   useLayoutEffect(() => {
     const host = container.current!
     const tip = tooltip.current!
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
-    const canvas = renderer.domElement
+    const canvas = document.createElement('canvas')
+    const options = { alpha: true, antialias: true, preserveDrawingBuffer: true }
+    const context = canvas.getContext('webgl2', options) as WebGL2RenderingContext | null
+    if (!context) {
+      const note = document.createElement('div')
+      note.setAttribute('role', 'status')
+      Object.assign(note.style, {
+        height: '100%',
+        display: 'grid',
+        placeItems: 'center',
+        textAlign: 'center',
+        padding: '0 16px',
+        color: props.theme === 'dark' ? '#c7e0ff' : '#2a4271',
+      })
+      host.prepend(note)
+      refresh.current = () => {
+        note.textContent =
+          input.current.lang === 'en'
+            ? 'WebGL2 is unavailable. Enable graphics acceleration to use this instrument.'
+            : 'WebGL2 不可用，请启用图形加速后重试。'
+        note.style.color = input.current.theme === 'dark' ? '#c7e0ff' : '#2a4271'
+      }
+      refresh.current()
+      input.current.onReady?.()
+      return () => {
+        refresh.current = () => {}
+        note.remove()
+      }
+    }
+    const renderer = new THREE.WebGLRenderer({ canvas, context, ...options })
     Object.assign(canvas.style, {
       display: 'block',
       width: '100%',
@@ -176,6 +205,7 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
         varying vec3 ink;
         void main(){
           ink=tint;
+          if(diameter<=0.){gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; return;}
           vec4 mv=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*mv;
           gl_PointSize=clamp(diameter*scale/max(.01,-mv.z),1.,300.);
@@ -226,33 +256,39 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       projection.copy(v).project(camera)
       return { x: ((projection.x + 1) * width) / 2, y: ((1 - projection.y) * height) / 2, z: projection.z }
     }
-    let picked = -1
-    function focus(candidates: THREE.Vector3[], label: (i: number) => string) {
-      let distance = 18
-      picked = -1
-      if (!drag && px >= 0 && input.current.runState !== 'ambient') {
-        for (let i = 0; i < candidates.length; i++) {
-          const { x, y, z } = project(candidates[i])
-          const d = Math.hypot(px - x, py - y)
-          if (Math.abs(z) < 1 && d < distance) {
-            distance = d
-            picked = i
-          }
+    let picked = -1,
+      pressed = -1,
+      pointer = -1
+    let candidates: THREE.Vector3[] = []
+    // Resolve the press against the projected frame. Hover state is cleared
+    // during a drag, and touch pointers can press before the first hover.
+    function pick() {
+      let distance = 18,
+        winner = -1
+      for (let i = 0; i < candidates.length; i++) {
+        const { x, y, z } = project(candidates[i])
+        const d = Math.hypot(px - x, py - y)
+        if (Math.abs(z) < 1 && d < distance) {
+          distance = d
+          winner = i
         }
       }
+      return winner
+    }
+    function focus(positions: THREE.Vector3[], label: (i: number) => string) {
+      candidates = positions
+      picked = !drag && px >= 0 && (input.current.runState ?? 'active') === 'active' ? pick() : -1
       canvas.style.cursor = drag ? 'grabbing' : picked >= 0 ? 'pointer' : 'grab'
       tip.hidden = picked < 0
-      if (picked >= 0) {
-        const { x, y } = project(candidates[picked])
-        const text = label(picked)
-        if (tip.textContent !== text) tip.textContent = text
-        tip.style.transform =
-          'translate(' +
-          clamp(x + 13, 0, width - tip.offsetWidth - 3) +
-          'px,' +
-          clamp(y - 32, 3, height - 30) +
-          'px)'
-      }
+      if (picked < 0) return
+      const { x, y } = project(candidates[picked])
+      const text = label(picked)
+      if (tip.textContent !== text) tip.textContent = text
+      const w = tip.offsetWidth,
+        h = tip.offsetHeight
+      let left = clamp(x + w + 20 > width ? x - w - 13 : x + 13, 5, Math.max(5, width - w - 5))
+      let top = clamp(y - h - 7 < 5 ? y + 11 : y - h - 7, 5, Math.max(5, height - h - 5))
+      tip.style.transform = 'translate(' + left + 'px,' + top + 'px)'
     }
     function rotate(x: number, y: number) {
       rig.rotateOnWorldAxis(new V(0, 1, 0), x)
@@ -260,7 +296,7 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
     }
     let travel = 0
     function move(e: PointerEvent) {
-      if (input.current.runState === 'paused') return
+      if (input.current.runState === 'paused' || (drag && pointer !== e.pointerId)) return
       const rect = canvas.getBoundingClientRect()
       const x = e.clientX - rect.left,
         y = e.clientY - rect.top
@@ -277,15 +313,29 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       py = y
     }
     function down(e: PointerEvent) {
-      if (e.button !== 0 || input.current.runState === 'paused') return
+      if (drag || e.button !== 0 || input.current.runState === 'paused') return
       move(e)
+      pointer = e.pointerId
+      pressed = pick()
       drag = true
       travel = velocityX = velocityY = 0
       canvas.setPointerCapture(e.pointerId)
     }
     function up(e: PointerEvent) {
-      if (drag && e.type === 'pointerup' && travel < 5) fire(picked)
+      if (pointer !== e.pointerId) return
+      if (
+        drag &&
+        e.type === 'pointerup' &&
+        travel < 5 &&
+        Math.hypot(
+          e.clientX - canvas.getBoundingClientRect().left - px,
+          e.clientY - canvas.getBoundingClientRect().top - py,
+        ) < 5 &&
+        input.current.runState !== 'paused'
+      )
+        fire(pressed)
       drag = false
+      pointer = pressed = -1
     }
     function leave() {
       px = py = -1000
@@ -296,6 +346,7 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       pointerdown: down,
       pointerup: up,
       pointercancel: up,
+      lostpointercapture: up,
       pointerleave: leave,
     }
     for (const [key, fn] of Object.entries(events)) canvas.addEventListener(key, fn as EventListener)
@@ -310,6 +361,28 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       grid = { value: 1 }
     const source = { value: new V() },
       pulse = { value: 10 }
+    // Bake the same coastlines used for the discrete samples onto a faint
+    // continuous plate. Canvas coverage preserves islands smaller than one dot.
+    const plate = document.createElement('canvas')
+    plate.width = 1024
+    plate.height = 512
+    const pen = plate.getContext('2d')!
+    pen.setTransform(plate.width / 360, 0, 0, -plate.height / 180, plate.width / 2, plate.height / 2)
+    pen.fillStyle = 'white'
+    for (const ring of landmasses) {
+      pen.beginPath()
+      for (let i = 0; i < ring.length; i += 2) pen.lineTo(ring[i], ring[i + 1])
+      pen.closePath()
+      pen.fill('evenodd')
+    }
+    pen.beginPath()
+    pen.moveTo(-180, -90)
+    for (let lon = -180; lon <= 180; lon++) pen.lineTo(lon, -71 + 4 * Math.sin(lon * 0.1))
+    pen.lineTo(180, -90)
+    pen.fill()
+    pen.clearRect(47, 37, 6, 9)
+    const coastline = new THREE.CanvasTexture(plate)
+    coastline.wrapS = THREE.RepeatWrapping
     // A depth-writing transparent sphere hides far-side samples and trajectories.
     const ocean = shade(
       `
@@ -325,25 +398,29 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       `
       varying vec3 normalEye,axis,eye;
       uniform float dark,grid,pulse;
+      uniform sampler2D coastline;
       uniform vec3 source,land;
       void main(){
         vec3 n=normalize(normalEye);
         float rim=pow(1.-clamp(dot(n,normalize(eye)),0.,1.),2.);
         float light=.5+.5*dot(n,normalize(vec3(-.45,.86,.37)));
         vec3 p=normalize(axis);
-        vec2 coord=vec2(atan(p.x,p.z),asin(clamp(p.y,-1.,1.)))*2.86479;
+        vec2 degrees=vec2(atan(p.x,p.z),asin(clamp(p.y,-1.,1.)));
+        vec2 coord=degrees*2.86479;
+        float mask=texture2D(coastline,degrees*vec2(.15915494,.31830989)+.5).a;
         vec2 lines=abs(fract(coord+.5)-.5)/max(fwidth(coord),vec2(.0001));
         float meridian=grid*(1.-smoothstep(.1,.83,min(lines.x,lines.y)));
         vec3 refracted=mix(land,vec3(.07,.85,1.),light);
         vec3 base=mix(vec3(.85,.95,1.),vec3(.01,.065,.18),dark);
-        vec3 tint=mix(base,refracted,.13*(1.-light)+.23*meridian+.74*rim);
+        vec3 tint=mix(base,refracted,.105*(1.-light)+.16*meridian+.68*rim);
+        tint=mix(tint,mix(land,vec3(.06,.68,.92),light*.42),mask*mix(.24,.35,dark));
         float angle=acos(clamp(dot(p,source),-1.,1.));
         float band=angle-pulse;
         tint+=vec3(1.,.18,.39)*(.76*exp(-140.*band*band));
         gl_FragColor=vec4(tint,.7+.26*rim);
       }
     `,
-      { grid, source, pulse, land },
+      { grid, source, pulse, land, coastline: { value: coastline } },
     )
     ocean.side = THREE.FrontSide
     ocean.depthWrite = true
@@ -388,8 +465,8 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       void main(){
         float d=length(gl_PointCoord-.5);
         if(d>.5 || front<-.055)discard;
-        vec3 city=mix(land,vec3(.08,.89,.84),shade*shade*.84);
-        float a=.34+.66*continental;
+        vec3 city=mix(land,vec3(.08,.89,.84),shade*shade*.73);
+        float a=.21+.79*continental;
         gl_FragColor=vec4(city+dark*vec3(.08,.14,.21),a*(1.-smoothstep(.29,.52,d)));
       }
     `,
@@ -435,7 +512,9 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       void main(){
         float d=length(gl_PointCoord-.5);
         if(d>.5)discard;
-        gl_FragColor=vec4(ink,(1.-smoothstep(.015,.061,abs(d-.44)))*.68);
+        float wave=1.-smoothstep(.006,.045,abs(d-.445));
+        float core=1.-smoothstep(.002,.039,abs(d-.25));
+        gl_FragColor=vec4(ink,.9*wave+.47*core+.12*exp(-18.*d*d));
       }
     `,
       5,
@@ -452,23 +531,71 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       return v
     })
     const locations = nodes.map(() => new V())
-    const segments = 48,
-      tail = 19
+    const segments = 64,
+      tail = 24
+    // One batched ribbon mesh, two vertices per distance sample. Extrude
+    // perpendicular to the projected path for consistent subpixel coverage.
     const paths = new THREE.BufferGeometry()
-    const coords = new THREE.BufferAttribute(new Float32Array(6 * segments * nodes.length), 3)
-    const color = new THREE.BufferAttribute(new Float32Array(6 * segments * nodes.length), 3)
+    const vertices = 2 * (segments + 1) * nodes.length
+    const coords = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3)
+    const tangent = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3)
+    const lanes = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3)
+    const hue = new THREE.BufferAttribute(new Float32Array(vertices * 3), 3)
+    const indices: number[] = []
+    const offsets = nodes.map((_, i) => (i * 0.61803399 + 0.17) % 1)
+    for (let i = 0; i < nodes.length; i++)
+      for (let j = 0; j <= segments; j++) {
+        const index = 2 * (i * (segments + 1) + j)
+        const color = palette[i % palette.length]
+        for (let side = 0; side < 2; side++) {
+          hue.setXYZ(index + side, color.r, color.g, color.b)
+          lanes.setXYZ(index + side, j / segments, offsets[i], side * 2 - 1)
+        }
+        if (j < segments) indices.push(index, index + 1, index + 2, index + 1, index + 2, index + 3)
+      }
+    paths.setIndex(indices)
     paths.setAttribute('position', coords)
-    paths.setAttribute('color', color)
-    const links = new THREE.LineSegments(
+    paths.setAttribute('direction', tangent)
+    paths.setAttribute('lane', lanes)
+    paths.setAttribute('routeInk', hue)
+    const resolution = { value: new THREE.Vector2() }
+    const transit = { value: 0 }
+    const links = new THREE.Mesh(
       paths,
-      new THREE.LineBasicMaterial({
-        transparent: true,
-        vertexColors: true,
-        opacity: 0.54,
-        depthWrite: false,
-      }),
+      shade(
+        `
+      attribute vec3 direction,lane,routeInk;
+      varying vec3 along,ink;
+      uniform vec2 resolution;
+      void main(){
+        vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        vec4 v=projectionMatrix*modelViewMatrix*vec4(direction,0.);
+        vec2 tangent=(v.xy*p.w-p.xy*v.w)*resolution;
+        vec2 normal=vec2(-tangent.y,tangent.x)/max(.00001,length(tangent));
+        p.xy+=lane.z*normal*(2.95+resolution.y*.004)*p.w/resolution;
+        along=lane;
+        ink=routeInk;
+        gl_Position=p;
+      }
+    `,
+        `
+      uniform float dark,transit;
+      varying vec3 along,ink;
+      void main(){
+        float head=fract(transit+along.y);
+        float d=head-along.x;
+        float activeTrail=smoothstep(-.005,.006,d)*(1.-smoothstep(.05,.65,d));
+        float core=1.-smoothstep(.14,.49,abs(along.z));
+        float halo=.29*exp(-3.*along.z*along.z);
+        float light=exp(-2600.*d*d);
+        float a=core*(.095+.83*activeTrail)+(activeTrail+light)*halo;
+        gl_FragColor=vec4(mix(ink,vec3(1.),light*.45*dark),min(1.,a));
+      }
+    `,
+        { resolution, transit },
+      ),
     )
-    blend.add(links.material)
+    links.renderOrder = 2
     surface.add(links)
     const traffic = points(surface, nodes.length * tail, jewel, 4)
     let altitude = -1
@@ -505,16 +632,23 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
     function rebuild(lift: number) {
       altitude = lift
       routes = nodes.map((v, i) => route(v, nodes[(i + 1) % nodes.length], lift))
+      const ahead = new V(),
+        behind = new V()
       routes.forEach((path, i) => {
-        for (let j = 0; j < segments * 2; j++) {
-          path(Math.floor((j + 1) / 2) / segments, cursor)
-          const index = i * segments * 2 + j,
-            hue = palette[i % 3]
-          coords.setXYZ(index, cursor.x, cursor.y, cursor.z)
-          color.setXYZ(index, hue.r, hue.g, hue.b)
+        for (let j = 0; j <= segments; j++) {
+          const index = 2 * (i * (segments + 1) + j)
+          path(j / segments, cursor)
+          path(Math.max(0, j - 1) / segments, behind)
+          path(Math.min(segments, j + 1) / segments, ahead)
+            .sub(behind)
+            .normalize()
+          for (let k = index; k <= index + 1; k++) {
+            coords.setXYZ(k, cursor.x, cursor.y, cursor.z)
+            tangent.setXYZ(k, ahead.x, ahead.y, ahead.z)
+          }
         }
       })
-      coords.needsUpdate = color.needsUpdate = true
+      coords.needsUpdate = tangent.needsUpdate = true
       paths.computeBoundingSphere()
     }
     let issued = -100,
@@ -532,8 +666,14 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       }
       pulse.value = (t - issued) * 1.8
       camera.position.z = 11.8
+      // Keep the highest projected routes within the viewport at every tilt.
+      const verticalRadius = 2.25 + 0.35 * (p.altitude ?? 0.65)
       camera.fov =
-        (2 * Math.atan(2.25 / (camera.position.z * Math.min((camera.aspect * 2.25) / 2.76, 1))) * 180) /
+        (2 *
+          Math.atan(
+            verticalRadius / (camera.position.z * Math.min((camera.aspect * verticalRadius) / 2.78, 1)),
+          ) *
+          180) /
         Math.PI
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
@@ -550,7 +690,9 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       })
       satellites.update()
       if (altitude !== (p.altitude ?? 0.65)) rebuild(p.altitude ?? 0.65)
-      clock += dt * (p.packetSpeed ?? 0.35)
+      clock = (clock + dt * (p.packetSpeed ?? 0.35)) % 1
+      transit.value = clock
+      resolution.value.set(width, height)
       nodes.forEach((v, i) => {
         const pos = locations[i]
         pos.copy(v).multiplyScalar(radius).applyMatrix4(surface.matrixWorld)
@@ -562,14 +704,15 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
           i,
           (0.28 + data[i].load * 0.0019 + 0.08 * beat) * (picked === i ? 1.5 : 1) + burst * 0.015,
         )
-        halos.diameter.setX(i, 0.24 + 0.16 * beat + 0.038 * burst)
+        halos.diameter.setX(i, 0.225 + 0.21 * ((t * 0.63 + offsets[i]) % 1) + 0.043 * burst)
         const hue = palette[i % 3]
         for (let k = 0; k < tail; k++) {
-          routes[i]((1 + i * 0.618 + clock - k * 0.0055) % 1, cursor)
+          const position = ((offsets[i] + clock) % 1) - k * 0.0034
+          routes[i](Math.max(0, position), cursor)
           const j = i * tail + k
           traffic.xyz.setXYZ(j, cursor.x, cursor.y, cursor.z)
           traffic.tint.setXYZ(j, hue.r, hue.g, hue.b)
-          traffic.diameter.setX(j, k === 0 ? 0.245 : 0.118 * (1 - k / tail))
+          traffic.diameter.setX(j, position < 0 ? 0 : k === 0 ? 0.31 : 0.132 * (1 - k / tail))
         }
       })
       traffic.update()
@@ -577,6 +720,8 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       halos.update()
       focus(locations, (i) => data[i].city + ' · ' + data[i].load + '%')
     }
+    let contextLost = false,
+      ready = false
     let previousState = props.runState
     let last = 0,
       sampled = 0,
@@ -584,6 +729,7 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       raf = 0
     function tick(now: number, force = false) {
       raf = 0
+      if (contextLost) return
       const p = input.current
       const idle = p.runState === 'ambient',
         paused = p.runState === 'paused'
@@ -593,7 +739,7 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
       const dt = paused || !last ? 0 : clamp((now - last) * 0.001, 0, 0.07) * (p.timeScale ?? 1)
       last = now
       time.value += dt
-      const ratio = Math.min(window.devicePixelRatio, p.maxDpr ?? (idle ? 1.25 : 2))
+      const ratio = Math.min(window.devicePixelRatio, Math.max(0.5, p.maxDpr ?? 2), idle ? 1.25 : 2)
       if (dpr !== ratio || width !== host.clientWidth || height !== host.clientHeight) {
         width = Math.max(1, host.clientWidth)
         height = Math.max(1, host.clientHeight)
@@ -616,8 +762,13 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
         fire(-1)
       }
       renderer.render(scene, camera)
+      if (!ready && !renderer.getContext().isContextLost()) {
+        ready = true
+        p.onReady?.()
+      }
+      if (paused) return
       if (!sampled) sampled = now
-      frames++
+      else frames++
       if (now - sampled >= 500) {
         p.onTelemetry?.({ fps: Math.round((frames * 1000) / (now - sampled)), metric: '4.6k PTS' })
         frames = 0
@@ -634,16 +785,40 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
         if (previousState === 'paused' || input.current.runState === 'paused') {
           sampled = frames = 0
         }
+        if (input.current.runState === 'paused') {
+          if (pointer >= 0 && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer)
+          drag = false
+          pointer = pressed = -1
+          leave()
+        }
         previousState = input.current.runState
       }
       if (input.current.runState === 'paused' || !raf) resize()
     }
+    // Three restores its GPU state first. Resume with a zero time step, even
+    // for paused canvases that would otherwise remain blank until the next input.
+    function lost(event: Event) {
+      event.preventDefault()
+      contextLost = true
+      cancelAnimationFrame(raf)
+      raf = sampled = frames = 0
+      leave()
+    }
+    function restored() {
+      contextLost = false
+      dpr = 0
+      resize()
+    }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
     const observer = new ResizeObserver(resize)
     observer.observe(host)
     resize()
     return () => {
       refresh.current = () => {}
       observer.disconnect()
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       cancelAnimationFrame(raf)
       for (const [key, fn] of Object.entries(events)) canvas.removeEventListener(key, fn as EventListener)
 
@@ -654,8 +829,9 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
           materials.forEach((m) => m.dispose())
         }
       })
+      coastline.dispose()
       renderer.dispose()
-      renderer.forceContextLoss()
+      context.getExtension('WEBGL_lose_context')?.loseContext()
       canvas.remove()
     }
   }, [props.data])
@@ -673,6 +849,7 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
     >
       <div
         ref={tooltip}
+        data-ov-label=""
         hidden
         style={{
           position: 'absolute',
@@ -687,6 +864,12 @@ export default function OrbitalTelemetryGlobe(props: OrbitalTelemetryGlobeProps 
           boxShadow: '0 3px 16px rgba(20,67,150,.2)',
           font: '600 12px/1.4 system-ui',
           maxWidth: '94%',
+          boxSizing: 'border-box',
+          whiteSpace: 'nowrap',
+          textOverflow: 'ellipsis',
+          overflow: 'hidden',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid #99b8e440',
         }}
       />
     </div>
