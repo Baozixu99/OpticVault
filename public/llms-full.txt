@@ -891,3 +891,265 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/reaction-diffusio
   />
 </div>
 ~~~
+
+## 15. RelativisticGravityLens · WebGL2
+
+A crystal lens warps the celestial grid. Dark mode reveals multiple images of the accretion disk.
+
+A leapfrog integrator traces Schwarzschild null geodesics using u = Rs/r. Successive disk crossings give multiple images. Local orbital velocity and gravitational redshift set the observed brightness.
+
+Drag horizontally to change the Schwarzschild radius, or upward to raise the viewing angle.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/relativistic-gravity-lens.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| radius | number [0.06, 0.235] | 0.119 | Schwarzschild radius |
+| elevation | number [2, 81] | 11 | Elevation ° |
+| spin | number [-2, 2] | 0.8 | Angular speed |
+| extent | number [6, 18] | 11 | Disk edge / Rs |
+| beaming | boolean | true | Doppler beaming |
+| grid | boolean | true | Celestial grid |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <RelativisticGravityLens
+    theme="dark"
+    radius={0.154}
+    elevation={4}
+    spin={1.2}
+    extent={10}
+    grid={false}
+  />
+</div>
+~~~
+
+## 16. VoronoiCrystalShatter · Canvas 2D
+
+Break a brilliant-cut crystal into mirrored shards. Slow time to follow their return.
+
+Bisecting planes clip the gemstone into cells with finer grains near impact. Area centroids anchor translation and spin. After the burst, a damped cubic spring restores each pose.
+
+Click anywhere to fracture the gem and watch it reassemble.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/voronoi-crystal-shatter.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| pieces | number [24, 112] | 62 | Shard count |
+| energy | number [0.35, 1.75] | 1 | Impact energy |
+| returnForce | number [0.5, 2] | 1 | Return stiffness |
+| hue | number [0, 360] | 224 | Crystal hue |
+| cycle | number [3.2, 9] | 4.8 | Pulse interval |
+| automatic | boolean | true | Auto impact |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <VoronoiCrystalShatter
+    theme="dark"
+    pieces={96}
+    energy={1.35}
+    returnForce={1.8}
+    hue={162}
+    cycle={4.2}
+  />
+</div>
+~~~
+
+## 17. AerodynamicVerletCloth · Canvas 2D
+
+A fixed spar anchors the silk as gusts ripple through its warp and weft.
+
+A 45 × 22 Verlet mesh solves structural, shear and bending constraints in seven alternating sweeps per step. Advected 3D Perlin turbulence folds the silk. Cross products give the surface normals for anisotropic highlights.
+
+Pull a free node, then release to watch standing waves.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/aerodynamic-verlet-cloth.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| wind | number [0.3, 1.8] | 1 | Wind speed |
+| turbulence | number [0, 2] | 1 | Turbulence |
+| damping | number [0.4, 3] | 1.1 | Air drag |
+| hue | number [0, 360] | 188 | Fabric hue |
+| gloss | number [0, 1.5] | 0.8 | Sheen |
+| threads | boolean | true | Thread grid |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <AerodynamicVerletCloth
+    theme="dark"
+    wind={0.7}
+    turbulence={0.52}
+    damping={1.8}
+    hue={132}
+    gloss={1.2}
+    threads={false}
+  />
+</div>
+~~~
+
+## 18. KineticPointcloudMorph · Canvas 2D
+
+Watch 5,600 particles spiral out of one word and spring into the next.
+
+An offscreen canvas rasterizes glyphs for a jittered hexagonal sampler. Rotating the analytic gradients of two noise layers yields a divergence-free impulse. Damped springs bring particles back to their new targets.
+
+Sweep through the words. Supply a JSON array of 1–12 strings, up to 24 characters each.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/kinetic-pointcloud-morph.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| interval | number [1.6, 8] | 3.6 | Word interval |
+| swirl | number [0.1, 1.8] | 1 | Vortex impulse |
+| spring | number [0.45, 2] | 1 | Spring stiffness |
+| radius | number [0.04, 0.21] | 0.094 | Repulsion radius |
+| size | number [0.6, 1.6] | 1 | Particle size |
+| hue | number [0, 360] | 184 | Initial hue |
+| cycle | boolean | true | Auto cycle |
+| data | string[] | sample | Input records |
+| action | number | 0 | Next word (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <KineticPointcloudMorph
+    theme="dark"
+    interval={4.5}
+    swirl={1.3}
+    spring={0.6}
+    radius={0.15}
+    size={1.08}
+    hue={290}
+  />
+</div>
+~~~
+
+Sample data for the data prop
+
+~~~json
+[
+  "OPTIC",
+  "PHYSICS",
+  "EMBODIED",
+  "60 FPS"
+]
+~~~
+
+## 19. ThinFilmIridescence · WebGL2
+
+Tilt the coated sample to sweep iridescence across microprisms and concentric brush marks.
+
+Snell refraction sets the optical path difference 2nd cos θ. Airy reflectance sums repeated reflections at 650, 535 and 455 nm for both polarizations. The local brush tangent shapes the anisotropic highlights.
+
+Move to tilt the sample. Vary film thickness and prism pitch to compare the spectra.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/thin-film-iridescence.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| thickness | number [150, 800] | 452 | Thickness / nm |
+| ior | number [1.05, 2.3] | 1.52 | Film index |
+| pitch | number [45, 325] | 145 | Prism pitch / μm |
+| slope | number [0.03, 0.87] | 0.47 | Facet slope |
+| brushing | number [0, 1] | 0.82 | Brush strength |
+| rotation | number [0, 2] | 0.78 | Auto tilt |
+| engraving | boolean | true | Engraved dial |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <ThinFilmIridescence
+    theme="dark"
+    thickness={568}
+    ior={1.68}
+    pitch={230}
+    slope={0.26}
+    brushing={0.53}
+    rotation={0.58}
+    engraving={false}
+  />
+</div>
+~~~
+
+## 20. FftAcousticTerrain · Three.js
+
+Forty-eight ribbons trace low pulses and upper harmonics as moving ridges across a logarithmic frequency axis.
+
+Three harmonic series and percussive transients generate the default spectrum. With microphone access, a local 4096-point FFT feeds 144 logarithmic bands into the same history buffer. Silence crossfades to synthesis.
+
+Drag sideways to orbit. Toggle the microphone in the lab. Pausing or leaving releases it.
+
+~~~sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/fft-acoustic-terrain.json
+~~~
+
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| theme | 'light' \| 'dark' | light | Optical mode |
+| lang | 'zh' \| 'en' | zh | Label language |
+| runState | 'active' \| 'ambient' \| 'paused' | active | Frame budget |
+| maxDpr | number | 2 / 1.25 (ambient) | Pixel ratio cap |
+| timeScale | number | 1 | Simulation speed |
+| onTelemetry | (stats: {fps: number, metric: string}) => void | — | Half-second samples |
+| onReady | () => void | — | First frame rendered |
+| gain | number [0.3, 2] | 1 | Band gain |
+| rate | number [4, 30] | 14 | Scroll (rows/s) |
+| bpm | number [44, 180] | 94 | Synth tempo (BPM) |
+| elevation | number [18, 60] | 31 | Elevation (°) |
+| palette | 'opal' \| 'flame' \| 'jade' | opal | Gradient |
+| action | number | 0 | Toggle microphone (increment to trigger) |
+
+~~~tsx
+<div style={{ height: 420 }}>
+  <FftAcousticTerrain
+    theme="dark"
+    gain={1.4}
+    rate={23}
+    bpm={142}
+    elevation={23}
+    palette="flame"
+  />
+</div>
+~~~

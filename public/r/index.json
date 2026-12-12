@@ -256,6 +256,112 @@
       "categories": [
         "field"
       ]
+    },
+    {
+      "name": "relativistic-gravity-lens",
+      "type": "registry:component",
+      "title": "Relativistic Gravity Lens",
+      "description": "A crystal lens warps the celestial grid. Dark mode reveals multiple images of the accretion disk.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/RelativisticGravityLens.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "voronoi-crystal-shatter",
+      "type": "registry:component",
+      "title": "Voronoi Crystal Shatter",
+      "description": "Break a brilliant-cut crystal into mirrored shards. Slow time to follow their return.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/VoronoiCrystalShatter.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "physics"
+      ]
+    },
+    {
+      "name": "aerodynamic-verlet-cloth",
+      "type": "registry:component",
+      "title": "Aerodynamic Verlet Cloth",
+      "description": "A fixed spar anchors the silk as gusts ripple through its warp and weft.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/AerodynamicVerletCloth.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "physics"
+      ]
+    },
+    {
+      "name": "kinetic-pointcloud-morph",
+      "type": "registry:component",
+      "title": "Kinetic Point Cloud Morph",
+      "description": "Watch 5,600 particles spiral out of one word and spring into the next.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/KineticPointcloudMorph.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "transition"
+      ]
+    },
+    {
+      "name": "thin-film-iridescence",
+      "type": "registry:component",
+      "title": "Thin-Film Iridescence",
+      "description": "Tilt the coated sample to sweep iridescence across microprisms and concentric brush marks.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/ThinFilmIridescence.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "fft-acoustic-terrain",
+      "type": "registry:component",
+      "title": "Fourier Terrain",
+      "description": "Forty-eight ribbons trace low pulses and upper harmonics as moving ridges across a logarithmic frequency axis.",
+      "dependencies": [
+        "three@^0.182.0"
+      ],
+      "devDependencies": [
+        "@types/three@^0.182.0"
+      ],
+      "files": [
+        {
+          "path": "components/optic-vault/FftAcousticTerrain.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "spatial"
+      ]
     }
   ]
 }

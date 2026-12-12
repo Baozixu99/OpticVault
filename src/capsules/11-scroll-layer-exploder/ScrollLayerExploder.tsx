@@ -634,6 +634,17 @@ export default function ScrollLayerExploder(props: ScrollLayerExploderProps = {}
     refresh.current = () => {
       requestDraw()
     }
+    function disposeGpu() {
+      const resources = new Set<{ dispose: () => void }>()
+      scene.traverse((o) => {
+        if (o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Points) {
+          resources.add(o.geometry)
+          for (const mat of Array.isArray(o.material) ? o.material : [o.material]) resources.add(mat)
+          if (o instanceof THREE.InstancedMesh) resources.add(o)
+        }
+      })
+      for (const resource of resources) resource.dispose()
+    }
     const observer = new ResizeObserver(requestDraw)
     observer.observe(host)
     canvas.addEventListener(
@@ -641,6 +652,7 @@ export default function ScrollLayerExploder(props: ScrollLayerExploderProps = {}
       (e) => {
         e.preventDefault()
         lost = true
+        disposeGpu()
         cancelAnimationFrame(raf)
         raf = 0
       },
@@ -663,15 +675,8 @@ export default function ScrollLayerExploder(props: ScrollLayerExploderProps = {}
       observer.disconnect()
       listeners.abort()
 
-      const resources = new Set<{ dispose: () => void }>()
-      scene.traverse((o) => {
-        if (o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Points) {
-          resources.add(o.geometry)
-          for (const mat of Array.isArray(o.material) ? o.material : [o.material]) resources.add(mat)
-          if (o instanceof THREE.InstancedMesh) resources.add(o)
-        }
-      })
-      for (const resource of resources) resource.dispose()
+      disposeGpu()
+
       renderer.dispose()
       if (!context.isContextLost()) context.getExtension('WEBGL_lose_context')?.loseContext()
       host.replaceChildren()

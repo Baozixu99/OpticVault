@@ -25,3 +25,9 @@
 - [SpatialBoidsSwarm](https://baozixu99.github.io/OpticVault/r/spatial-boids-swarm.json): Canvas 2D · A flock of 1,344 birds divides and regroups in three dimensions.
 - [WaterRipplesCaustics](https://baozixu99.github.io/OpticVault/r/water-ripples-caustics.json): WebGL2 · Ripples bend the engraved grid and focus sunlight into shifting threads.
 - [ReactionDiffusionTuring](https://baozixu99.github.io/OpticVault/r/reaction-diffusion-turing.json): WebGL2 · Two reagents beneath the glaze form splitting spots and branching ridges.
+- [RelativisticGravityLens](https://baozixu99.github.io/OpticVault/r/relativistic-gravity-lens.json): WebGL2 · A crystal lens warps the celestial grid. Dark mode reveals multiple images of the accretion disk.
+- [VoronoiCrystalShatter](https://baozixu99.github.io/OpticVault/r/voronoi-crystal-shatter.json): Canvas 2D · Break a brilliant-cut crystal into mirrored shards. Slow time to follow their return.
+- [AerodynamicVerletCloth](https://baozixu99.github.io/OpticVault/r/aerodynamic-verlet-cloth.json): Canvas 2D · A fixed spar anchors the silk as gusts ripple through its warp and weft.
+- [KineticPointcloudMorph](https://baozixu99.github.io/OpticVault/r/kinetic-pointcloud-morph.json): Canvas 2D · Watch 5,600 particles spiral out of one word and spring into the next.
+- [ThinFilmIridescence](https://baozixu99.github.io/OpticVault/r/thin-film-iridescence.json): WebGL2 · Tilt the coated sample to sweep iridescence across microprisms and concentric brush marks.
+- [FftAcousticTerrain](https://baozixu99.github.io/OpticVault/r/fft-acoustic-terrain.json): Three.js · Forty-eight ribbons trace low pulses and upper harmonics as moving ridges across a logarithmic frequency axis.
