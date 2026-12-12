@@ -1,6 +1,7 @@
 import { Terminal } from 'lucide-react'
 import { useUI } from '../i18n'
-import { CopyButton, cli } from './Controls'
+import { CopyButton } from './Controls'
+import { cli } from '../repository'
 export function HeroStrip({ count, id, paused }: { count: number; id?: string; paused: boolean }) {
   const { t, theme } = useUI()
   return (

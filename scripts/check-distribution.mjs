@@ -9,6 +9,12 @@ const base = resolve(root, 'src/capsules')
 const read = async (path) => readFile(path, 'utf8')
 const normal = (s) => s.replaceAll('\r\n', '\n')
 const hash = (data) => createHash('sha256').update(data).digest('hex')
+// CI verifies the standalone sources before Vite creates dist. All other
+// invocations still require the built files, even on a clean checkout.
+const [target, ...extra] = process.argv.slice(2)
+assert.equal(extra.length, 0, 'Usage: node scripts/check-distribution.mjs [--registry-only | URL]')
+const registryOnly = target === '--registry-only'
+const remote = target && !registryOnly ? new URL(target.replace(/\/?$/, '/')) : null
 
 // Check type-only imports, re-exports and dynamic imports as well as JSX imports.
 for (const file of await readdir(base, { recursive: true })) {
@@ -42,8 +48,6 @@ const registry = JSON.parse(await read(join(root, 'public/r/index.json')))
 const dirs = await readdir(base, { withFileTypes: true })
 assert.equal(registry.items.length, dirs.filter((d) => d.isDirectory()).length)
 assert.equal(registry.items.length + 1, files.length)
-const deployment = process.argv[2]
-const remote = deployment ? new URL(deployment.replace(/\/?$/, '/')) : null
 const compact = await read(join(root, 'public/llms.txt'))
 const full = await read(join(root, 'public/llms-full.txt'))
 const manifest = ['llms.txt', 'llms-full.txt', 'r/index.json']
@@ -85,13 +89,15 @@ host.readFile = (file) => virtual.get(resolve(file)) ?? upstream(file)
 const program = ts.createProgram([...virtual.keys()], options, host)
 const diagnostics = ts.getPreEmitDiagnostics(program)
 assert(!diagnostics.length, ts.formatDiagnosticsWithColorAndContext(diagnostics, host))
-for (const key of manifest) {
-  const data = await read(join(root, 'public', key))
-  assert.equal(hash(await read(join(root, 'dist', key))), hash(data), key + ' differs in dist')
-  if (remote) {
-    const response = await fetch(new URL(key, remote), { signal: AbortSignal.timeout(20000) })
-    assert.equal(response.status, 200, key)
-    assert.equal(hash(await response.text()), hash(data), key + ' remote contents differ')
+if (!registryOnly) {
+  for (const key of manifest) {
+    const data = await read(join(root, 'public', key))
+    assert.equal(hash(await read(join(root, 'dist', key))), hash(data), key + ' differs in dist')
+    if (remote) {
+      const response = await fetch(new URL(key, remote), { signal: AbortSignal.timeout(20000) })
+      assert.equal(response.status, 200, key)
+      assert.equal(hash(await response.text()), hash(data), key + ' remote contents differ')
+    }
   }
 }
 console.log(
@@ -99,7 +105,8 @@ console.log(
     registry.items.length +
     ' independent sources, ' +
     manifest.length +
-    ' files in public and dist' +
+    ' files in public' +
+    (registryOnly ? '' : ' and dist') +
     (remote ? ' and ' + remote.href : '') +
     '.',
 )

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const resultDir = process.env.QA_DIR ?? '.qa'
+const resultDir = process.env.QA_DIR ?? '.qa-reports'
 const screenshots = process.env.CAPTURE === '1'
 await mkdir(resultDir, { recursive: true })
 const index = JSON.parse(await readFile('public/r/index.json', 'utf8'))

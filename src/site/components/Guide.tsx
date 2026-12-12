@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ArrowUpRight, Terminal } from 'lucide-react'
 import { useUI } from '../i18n'
-import { cli, CopyButton, Overlay } from './Controls'
+import { CopyButton, Overlay } from './Controls'
+import { cli } from '../repository'
 import { capsules } from '../../capsules'
 
 export function Guide({ initial, close }: { initial?: string; close: () => void }) {

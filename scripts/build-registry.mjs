@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
+import { deployment } from './deployment.ts'
 import { propsTable, usage } from '../src/capsules/integration.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -10,8 +11,7 @@ const base = join(root, 'src', 'capsules')
 const out = join(root, 'public')
 const registry = join(out, 'r')
 const repository = 'https://github.com/Baozixu99/OpticVault'
-const location = new URL(process.env.OPTIC_ORIGIN ?? 'https://baozixu99.github.io/OpticVault/')
-const origin = location.origin + location.pathname.replace(/\/+$/, '')
+const { origin } = deployment('production', root)
 const dirs = (await readdir(base, { withFileTypes: true })).filter((e) => e.isDirectory())
 const entries = []
 const type = 'registry:component'

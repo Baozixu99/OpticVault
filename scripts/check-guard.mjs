@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { run, matrix } from './browser.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-const dir = process.env.QA_DIR ?? '.qa'
+const dir = process.env.QA_DIR ?? '.qa-reports'
 await mkdir(dir, { recursive: true })
 await run(async (page) => {
   // Instrument creation, not just DOM counts. An old detached but live context

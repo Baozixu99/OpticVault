@@ -1,14 +1,43 @@
 # OpticVault 2.0
 
-[GitHub 源码仓库](https://github.com/Baozixu99/OpticVault)
+[在线预览 Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub 源码仓库](https://github.com/Baozixu99/OpticVault) · [English](README.md)
 
-**23 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT · [English](README.md) · [在线预览](https://baozixu99.github.io/OpticVault/)
+**23 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT
 
 在 11 行、44 个格子的陈列墙上探索图形学、物理和计算光学。先打开 **22 号无人机规划舱**，在飞行前方投放障碍柱，再切换至机载视角追踪点云和航线。接着对比 21 号抓取轨迹的截断与 23 号三角步态的世界坐标锁足。每个实验都能单独复制为一个 React TSX 文件。
 
-[新增 13 舱 · 浅色](docs/screenshots/05-wave-light.png) · [深色](docs/screenshots/06-wave-dark.png) · [丝绸抓取](docs/screenshots/07-cloth.png) · [六足步态](docs/screenshots/09-gait.png) · [验收报告](docs/QA.md)
+在已配置 shadcn 的项目中执行以下命令，即可安装无人机规划组件。
 
-![动态柱体与无人机重规划](docs/screenshots/08-lidar.png)
+```sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json
+```
+
+## 分享实验舱与嵌入单个组件
+
+打开[无人机实验舱](https://baozixu99.github.io/OpticVault/?capsule=uav-lidar-esdf-planner&theme=dark&lang=zh&preset=1)，点击顶栏的「复制分享链接」。如需嵌入项目主页或演示文稿，在底部切换到「嵌入 `<iframe>`」，点击「复制」即可。
+
+```html
+<iframe
+  src="https://baozixu99.github.io/OpticVault/?embed=uav-lidar-esdf-planner&amp;theme=dark&amp;lang=zh&amp;preset=1&amp;hud=0"
+  title="无人机 LiDAR 避障规划 · OpticVault"
+  width="100%" height="480" style="display:block;border:0"
+  loading="lazy" allowfullscreen
+></iframe>
+```
+
+| 参数 | 效果 |
+|---|---|
+| `?capsule=<id>` | 直接定位并打开实验舱。关闭后回到对应框体，保留无关参数和页面锚点。 |
+| `?embed=<id>` | 单个引擎以激活状态铺满视口。两种模式同时出现时，有效的嵌入 ID 优先。 |
+| `theme`、`lang` | 主题可选 `light` 或 `dark`，语言可选 `zh` 或 `en`，默认浅色中文。 |
+| `preset` | 从零开始编号，`0`、`1`、`2` 分别对应三组预设。省略时使用组件默认参数。 |
+| `hud` | 仅用于嵌入页。默认 `1` 显示右下角 OpticVault 链接，`0` 隐藏链接。 |
+
+ID 取自[注册表](public/r/index.json)的 `name`。分享链接带上主题、语言和当前匹配的预设。自定义滑块与 JSON 数据请通过「用法 JSX」保留。独立源码按需高亮 TSX 和模板内的 GLSL，复制内容不含行号和文件体积。
+
+[新增 13 舱 · 浅色](docs/screenshots/05-wave-light.webp) · [深色](docs/screenshots/06-wave-dark.webp) · [丝绸抓取](docs/screenshots/07-cloth.webp) · [六足步态](docs/screenshots/09-gait.webp) · [验收报告](docs/QA.md)
+
+![动态柱体与无人机重规划](docs/screenshots/08-lidar.webp)
 
 ## 本地运行
 
@@ -21,7 +50,7 @@ npm run dev
 
 打开 [localhost:5173](http://localhost:5173)。默认中文、浅色光学主题。按 **/** 聚焦搜索框，悬停激活交互，点击标题或右上角斜箭头进入实验舱。轨道仪和棱镜支持拖动旋转，用 Ctrl 或 ⌘ 加滚轮切换三级镜头。普通滚轮正常滚动页面。
 
-每个实验舱都有独立主题、时间倍率、暂停、复位、全屏、三组预设和实时参数。八个数据组件支持校验 JSON 并注入。底部面板提供省略默认值的 JSX、带高亮的完整源码、安装命令与 AI 接入提示词。暂停首页巡航后仍可单独调试实验舱。
+每个实验舱都有独立主题、时间倍率、暂停、复位、全屏、三组预设和实时参数。八个数据组件支持校验 JSON 并注入。底部面板提供省略默认值的 JSX、带高亮的完整源码、安装命令、AI 接入提示词和 iframe 代码。暂停首页巡航后仍可单独调试实验舱。
 
 ## 引入单个组件
 
@@ -101,9 +130,24 @@ npm run check:dist
 npm run preview
 ```
 
-生产构建会自动检查类型、重新生成分发文件并打包到 `dist/`。可将目录托管在站点根路径或子目录。构建前可设置 `OPTIC_ORIGIN`，将手册中的默认地址 `https://baozixu99.github.io/OpticVault/` 换为包含部署路径的完整网址。实验舱的复制按钮会根据当前页面生成链接。
+生产构建会检查类型、生成分发文件和[社交分享图](public/og-banner.webp)，并打包到 `dist/`。资源默认使用相对路径。可用 `VITE_BASE_PATH` 指定子目录，`PUBLIC_ORIGIN` 指定包含子目录的完整发布网址，供注册表、CLI、手册和社交标签使用。兼容旧变量 `OPTIC_ORIGIN`。分享链接和 iframe 跟随当前站点，便于本地预览。
 
 给 AI 编程助手提供 [llms.txt](public/llms.txt) 选择组件，再用 [llms-full.txt](public/llms-full.txt) 获取原理、完整 Props、JSX 示例和样本数据。程序可通过 [r/index.json](public/r/index.json) 枚举组件，再读取 `r/<id>.json` 中的依赖与 TSX。
+
+## 启用 GitHub Pages
+
+[CI](.github/workflows/ci.yml) 对每次推送和拉取请求执行检查。构建前校验单文件组件，构建后再次比对注册表与 `dist/`。
+
+1. 在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。详见 [GitHub 配置说明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
+2. 推送到 `main` 或当前默认分支 `master`，也可以在 **Actions → Deploy GitHub Pages → Run workflow** 手动运行。[部署流程](.github/workflows/deploy-pages.yml)仅上传 `dist/`。默认分支改为 `main` 后，推送 `master` 将不再触发部署。
+3. Fork 时请同步修改工作流里的两个环境变量。可在 PowerShell 中按下面的方式复现子路径部署。
+
+```powershell
+$env:VITE_BASE_PATH = '/OpticVault/'
+$env:PUBLIC_ORIGIN = 'https://baozixu99.github.io/OpticVault'
+npm run build
+npm run preview
+```
 
 ## 验证
 
@@ -112,6 +156,7 @@ npm run preview
 ~~~sh
 npm test
 npm run qa
+npm run qa:sharing
 npm run qa:guard
 npm run qa:scroll
 npm run qa:recovery
@@ -120,6 +165,6 @@ npm run qa:optics
 npm run qa:spatial
 ~~~
 
-设置 `CAPTURE=1` 可保存截图，`QA_DIR` 默认为 `.qa`。如修改了画面，可执行 `npm run build:previews` 刷新滚动与冷启动快照，再次执行 `npm run build`。详见[贡献指南](CONTRIBUTING.md)。
+设置 `CAPTURE=1` 可保存截图，`QA_DIR` 默认为 `.qa-reports`。依次采集 `qa` 和 `qa:guard` 后，运行 `npm run build:screenshots` 刷新 9 张文档 WebP。如修改了画面，可执行 `npm run build:previews` 刷新滚动与冷启动快照，再次执行 `npm run build`。详见[贡献指南](CONTRIBUTING.md)。
 
 [MIT](LICENSE)

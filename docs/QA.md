@@ -2,9 +2,20 @@
 
 2026-12-12 · Windows · Node 24.12.0 · Chromium 159.0.8154.6 · GeForce RTX 4060 · ANGLE D3D11
 
-[中文使用指南](../README.zh-CN.md) · [English guide](../README.md) · [源代码仓库](https://github.com/Baozixu99/OpticVault) · [分发索引](../public/r/index.json) · [浏览器记录](screenshots/qa.json) · [GPU 记录](screenshots/guard.json) · [首次滚动记录](screenshots/scroll.json)
+[中文使用指南](../README.zh-CN.md) · [English guide](../README.md) · [源代码仓库](https://github.com/Baozixu99/OpticVault) · [分发索引](../public/r/index.json) · [分享测试](../scripts/check-sharing.mjs)
 
 **23 个独立引擎，11 行 × 4 列，44 格无空洞。** 本报告基于本地生产构建。先在 21 号拖动红色障碍观察候选路径的截断，再到 22 号投柱并切换至机载视角，最后用 23 号的 0.2 倍速核对支撑足与地形的相对位置。
+
+## 正式发行版复验 · 2026-12-13
+
+- [分享与嵌入测试](../scripts/check-sharing.mjs)覆盖 23 个无微标的单舱页面。22 号额外测试分享链接回放、主题和预设、Escape 关闭、URL 清理、720×480 iframe、全屏投障及窄屏布局。测试复制出的 HTML 时，浏览器真实加载生产页。
+- 检查独立源码与分发文本逐字一致。13 号检查双主题下的 GLSL 关键字、类型、注释、数值、行号和 UTF-8 字节数。首屏和嵌入页均未请求 CodeView 分包。
+- 生产资源使用 `/OpticVault/`，安装命令、社交图及手册以 `https://baozixu99.github.io/OpticVault` 为公开地址。CI 在构建前使用 `--registry-only`，构建后严格检查 `dist/`。
+- 截图使用质量 86 的 WebP。四张全景图缩至 1,200 像素宽，五张实验舱截图保留原分辨率。运行 `npm run qa`、`npm run qa:guard`、`npm run qa:scroll` 可在本地 `.qa-reports/` 重建测试记录。
+- 从干净目录执行 `npm ci` 后分别构建相对路径与 Pages 子路径版本。每个版本的 128 个文件均经 HTTP 逐字节核对，23 个单文件组件独立编译通过。20 轮实验舱开关恢复了 100 个 GPU 画面，未观察到首帧空档。
+- 本次全页滚动的帧率低于 12 月 12 日记录。用同一浏览器和同一滚动脚本连续测试，先前发布包下行与回程分别为 56.2、56.1 FPS，本次为 56.0、55.9 FPS，两者 P95 帧间隔均为 18.1 ms。空白页另测为 53.4 FPS。页面帧率取决于运行环境。
+
+下方性能读数记录 2026-12-12 的 v2.0 基线，不能视为其他设备或后续运行的保证。
 
 ## 调度与打包
 
@@ -66,17 +77,17 @@
 
 ## 浏览器实拍
 
-以下两图使用 1440 像素宽的实际生产页面，聚焦 11 号以展开拆解标尺。画面里有七个 GPU 舱，22 号显示休眠快照及 0 FPS。可在[无人机实验舱实拍](screenshots/08-lidar.png)中查看其运行状态。21 号画布内的截断计数逐帧更新，底栏探针每 500 ms 采样一次，两者可能短暂不同。
+以下两图使用 1440 像素宽的实际生产页面，聚焦 11 号以展开拆解标尺。画面里有七个 GPU 舱，22 号显示休眠快照及 0 FPS。可在[无人机实验舱实拍](screenshots/08-lidar.webp)中查看其运行状态。21 号画布内的截断计数逐帧更新，底栏探针每 500 ms 采样一次，两者可能短暂不同。
 
 ### 第 6～11 行 · Light Optical
 
-![新增 13 舱浅色实拍](screenshots/05-wave-light.png)
+![新增 13 舱浅色实拍](screenshots/05-wave-light.webp)
 
 ### 第 6～11 行 · Dark Glow
 
-![新增 13 舱深色实拍](screenshots/06-wave-dark.png)
+![新增 13 舱深色实拍](screenshots/06-wave-dark.webp)
 
-[完整浅色墙](screenshots/01-light.png) · [完整深色墙](screenshots/02-dark.png) · [信号注入](screenshots/03-signal.png) · [骑行 IK 慢放](screenshots/04-ik.png) · [风洞抓取](screenshots/07-cloth.png) · [无人机重规划](screenshots/08-lidar.png) · [六足慢放](screenshots/09-gait.png)
+[完整浅色墙](screenshots/01-light.webp) · [完整深色墙](screenshots/02-dark.webp) · [信号注入](screenshots/03-signal.webp) · [骑行 IK 慢放](screenshots/04-ik.webp) · [风洞抓取](screenshots/07-cloth.webp) · [无人机重规划](screenshots/08-lidar.webp) · [六足慢放](screenshots/09-gait.webp)
 
 ## 01～10 号舱的审计基线与回归
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useLayoutEffect, useCallback, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { repository } from './site/repository'
 import { ArrowUp } from 'lucide-react'
@@ -10,29 +10,65 @@ import { Navbar } from './site/components/Navbar'
 import { BentoWall } from './site/components/BentoWall'
 import { LabModal } from './site/components/LabModal'
 import { Guide } from './site/components/Guide'
+import { Embed } from './site/components/Embed'
+import { readRoute, clearLabRoute } from './site/routes'
 import './site/style.css'
 
+const initial = readRoute(capsules, new URLSearchParams(location.search))
+
 function App() {
-  const [lang, setLang] = useState<Lang>('zh')
-  const [theme, setTheme] = useState<Theme>('light')
+  const [lang, setLang] = useState<Lang>(initial.lang)
+  const [theme, setTheme] = useState<Theme>(initial.theme)
+  const ui = useMemo(() => ({ lang, theme }), [lang, theme])
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+    document.title = 'OpticVault · ' + (initial.embed?.title[lang] ?? dictionary[lang].title)
+  }, [theme, lang])
+  return (
+    <Preferences.Provider value={ui}>
+      {initial.embed ? (
+        <Embed item={initial.embed} hud={initial.hud} preset={initial.preset} />
+      ) : (
+        <Gallery lang={lang} theme={theme} setLang={setLang} setTheme={setTheme} />
+      )}
+    </Preferences.Provider>
+  )
+}
+
+function Gallery({
+  lang,
+  theme,
+  setLang,
+  setTheme,
+}: {
+  lang: Lang
+  theme: Theme
+  setLang: (lang: Lang) => void
+  setTheme: (theme: Theme) => void
+}) {
   const [paused, pause] = useState(false)
   const [category, filter] = useState<Category | 'all'>('all')
   const [query, search] = useState('')
-  const [lab, open] = useState<Entry>()
+  const [lab, setLab] = useState<{ item: Entry; preset?: number } | undefined>(
+    initial.lab ? { item: initial.lab, preset: initial.preset } : undefined,
+  )
+  const open = useCallback((item: Entry) => setLab({ item }), [])
   const [guide, show] = useState(false)
   const count = capsules.length
   const hidden = useHidden()
-  const ui = useMemo(() => ({ lang, theme }), [lang, theme])
   const t = dictionary[lang]
   const close = useCallback(() => {
-    open(undefined)
+    clearLabRoute()
+    setLab(undefined)
     show(false)
   }, [])
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
-    document.title = 'OpticVault · ' + t.title
-  }, [theme, lang, t])
+  useLayoutEffect(() => {
+    if (initial.lab) {
+      const card = document.querySelector<HTMLElement>('.wall [data-id="' + initial.lab.id + '"]')
+      card?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }
+  }, [])
   const items = capsules.filter((c) => {
     if (category !== 'all' && c.category !== category) return false
     const haystack = [
@@ -53,7 +89,7 @@ function App() {
       .every((word) => haystack.includes(word))
   })
   return (
-    <Preferences.Provider value={ui}>
+    <>
       <Navbar
         {...{ count, theme, category, query, paused, setTheme }}
         first={items[0]?.id}
@@ -85,9 +121,9 @@ function App() {
           <ArrowUp size={14} />
         </button>
       </footer>
-      {lab && <LabModal item={lab} close={close} hidden={hidden} />}
+      {lab && <LabModal {...lab} close={close} hidden={hidden} />}
       {guide && <Guide initial={items[0]?.id} close={close} />}
-    </Preferences.Provider>
+    </>
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)

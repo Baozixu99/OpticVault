@@ -385,7 +385,11 @@ export default function UavLidarEsdfPlanner(props: UavLidarEsdfPlannerProps = {}
       host.append(el)
     }
     Object.assign(info.style, { left: '3%', top: '3%' })
-    Object.assign(read.style, { right: '3%', bottom: '3%', textAlign: 'right' })
+    Object.assign(read.style, {
+      right: '3%',
+      bottom: 'max(3%, var(--optic-inset-bottom, 0px))',
+      textAlign: 'right',
+    })
     const cursor = document.createElement('div')
     Object.assign(cursor.style, {
       position: 'absolute',

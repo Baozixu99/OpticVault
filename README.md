@@ -1,14 +1,43 @@
 # OpticVault 2.0
 
-[GitHub repository](https://github.com/Baozixu99/OpticVault)
+[Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub](https://github.com/Baozixu99/OpticVault) · [简体中文](README.zh-CN.md)
 
-**23 interactive simulations for React 19** · TypeScript · MIT · [简体中文](README.zh-CN.md) · [Live gallery](https://baozixu99.github.io/OpticVault/)
+**23 interactive simulations for React 19** · TypeScript · MIT
 
 Explore graphics, physics and computational optics in 44 cells across eleven rows. Start in **22 · LiDAR Flight Planner**. Drop a pillar on the flight path, then switch to the onboard camera to see the returns and the new corridor. Compare the arm’s clipped grasp proposals in 21 with the hexapod’s fixed contacts in 23. Every experiment ships as one React TSX file.
 
-[New engines · Light](docs/screenshots/05-wave-light.png) · [Dark](docs/screenshots/06-wave-dark.png) · [Cloth](docs/screenshots/07-cloth.png) · [Gait](docs/screenshots/09-gait.png) · [QA report](docs/QA.md)
+Install one component in a project configured for shadcn.
 
-![Dynamic obstacle and flight replanning](docs/screenshots/08-lidar.png)
+```sh
+npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/uav-lidar-esdf-planner.json
+```
+
+## Share or embed a simulation
+
+[Open the LiDAR lab](https://baozixu99.github.io/OpticVault/?capsule=uav-lidar-esdf-planner&theme=dark&lang=en&preset=1) and choose **Copy Permalink**. To reuse the live instrument in a project page, open **Embed `<iframe>`** and press **Copy**.
+
+```html
+<iframe
+  src="https://baozixu99.github.io/OpticVault/?embed=uav-lidar-esdf-planner&amp;theme=dark&amp;lang=en&amp;preset=1&amp;hud=0"
+  title="LiDAR Flight Planner · OpticVault"
+  width="100%" height="480" style="display:block;border:0"
+  loading="lazy" allowfullscreen
+></iframe>
+```
+
+| Query | Behaviour |
+|---|---|
+| `?capsule=<id>` | Open the lab over its card. Closing returns to that card and preserves unrelated query parameters and the fragment. |
+| `?embed=<id>` | Fill the viewport with one active engine. A valid embed takes precedence over a lab link. |
+| `theme`, `lang` | Choose `light` or `dark` and `zh` or `en`. Defaults are `light` and `zh`. |
+| `preset` | Use the zero-based index `0`, `1` or `2`. Omit it for component defaults. |
+| `hud` | Set `0` to hide the OpticVault link in embeds. The default is `1`. |
+
+Use the `name` field from [the registry](public/r/index.json) as the ID. Links include the theme, language and a matching preset. Use the JSX tab to preserve custom sliders or injected JSON. The viewer highlights TSX and inline GLSL on demand. Copying the source excludes line numbers and the file size.
+
+[New engines · Light](docs/screenshots/05-wave-light.webp) · [Dark](docs/screenshots/06-wave-dark.webp) · [Cloth](docs/screenshots/07-cloth.webp) · [Gait](docs/screenshots/09-gait.webp) · [QA report](docs/QA.md)
+
+![Dynamic obstacle and flight replanning](docs/screenshots/08-lidar.webp)
 
 ## Run the gallery
 
@@ -21,7 +50,7 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The default language is Chinese. Choose **EN** for English. Press **/** to search, hover to interact, then select a title or its diagonal arrow. On the astrolabe and prism, drag to rotate and use Ctrl or ⌘ with the wheel to move through three zoom levels. Normal scrolling stays with the page.
 
-The lab has its own theme and playback controls, three presets, live parameter editing and a reset button. Eight instruments accept validated JSON. The output panel provides current non-default JSX props, a syntax-highlighted source file, the install command and an integration prompt. The gallery pause switch leaves the lab available.
+The lab has its own theme and playback controls, three presets, live parameter editing and a reset button. Eight instruments accept validated JSON. The output panel provides current non-default JSX props, a highlighted source file, the install command, an integration prompt and an iframe. The gallery pause switch leaves the lab available.
 
 ## Take one component
 
@@ -101,9 +130,24 @@ npm run check:dist
 npm run preview
 ```
 
-The production build checks strict types, regenerates distribution files and bundles the static root in `dist/`. Serve it at the site root or in a subdirectory. Set `OPTIC_ORIGIN` to the full deployment URL before building to change the links in the manuals. The default is `https://baozixu99.github.io/OpticVault/`. Copy buttons resolve URLs relative to the page.
+The build checks types, generates the registry and [social card](public/og-banner.webp), then bundles `dist/`. The default asset base is relative. Set `VITE_BASE_PATH` for an explicit subdirectory and `PUBLIC_ORIGIN` to the full published URL including that directory. The registry, CLI, manuals and social tags use this URL. `OPTIC_ORIGIN` remains a fallback. Share links and iframe snippets follow the current site so local previews work.
 
 For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and [llms-full.txt](public/llms-full.txt) for typed controls, numerical techniques, examples and sample data. Fetch [r/index.json](public/r/index.json) for the catalog and `r/<id>.json` for the corresponding TSX source with dependencies. These files are generated from the same modules as the lab.
+
+## GitHub Pages
+
+[CI](.github/workflows/ci.yml) checks pushes and pull requests. It verifies standalone source files before the build and compares the registry with `dist/` afterwards.
+
+1. In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. See [GitHub’s setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+2. Push to `main` or the current default branch `master`, or choose **Actions → Deploy GitHub Pages → Run workflow**. The [deployment workflow](.github/workflows/deploy-pages.yml) uploads only `dist/`. If the default branch moves to `main`, pushes to `master` stop triggering deployment.
+3. For a fork, adjust the two deployment variables in the workflow. Reproduce this deployment in PowerShell with the following commands.
+
+```powershell
+$env:VITE_BASE_PATH = '/OpticVault/'
+$env:PUBLIC_ORIGIN = 'https://baozixu99.github.io/OpticVault'
+npm run build
+npm run preview
+```
 
 ## Verification
 
@@ -112,6 +156,7 @@ Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth
 ~~~sh
 npm test
 npm run qa
+npm run qa:sharing
 npm run qa:guard
 npm run qa:scroll
 npm run qa:recovery
@@ -120,6 +165,6 @@ npm run qa:optics
 npm run qa:spatial
 ~~~
 
-Set `CAPTURE=1` for screenshots and `QA_DIR` for the output directory (default `.qa`). After visual changes, run `npm run build:previews` and build again to update fast-scroll and cold-start WebPs. See [Contributing](CONTRIBUTING.md).
+Set `CAPTURE=1` for screenshots and `QA_DIR` for the output directory (default `.qa-reports`). Capture both `qa` and `qa:guard`, then run `npm run build:screenshots` to refresh the nine WebPs. After visual changes, run `npm run build:previews` and build again to update fast-scroll and cold-start WebPs. See [Contributing](CONTRIBUTING.md).
 
 [MIT](LICENSE)

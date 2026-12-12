@@ -1,0 +1,114 @@
+.delivery .content:has(> .code-view) {
+  padding: 0;
+  overflow: hidden;
+}
+.code-view {
+  --keyword: #8d2ab4;
+  --type: #005c87;
+  --string: #007157;
+  --numeric: #ac4305;
+  --comment: #576d89;
+  --call: #204bcc;
+  --prop: #ad2865;
+  --shader: #a62456;
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  min-height: inherit;
+  background: var(--card);
+  color: var(--ink);
+}
+.code-view[data-theme='dark'] {
+  --keyword: #d2a4ff;
+  --type: #71d5fc;
+  --string: #66e4be;
+  --numeric: #ffb377;
+  --comment: #97a8c2;
+  --call: #8eb8ff;
+  --prop: #ff9ac6;
+  --shader: #ff91ab;
+}
+/* Generated metadata and a single sticky gutter leave the selectable source
+   intact, including empty lines and the trailing newline. */
+.code-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 16px;
+  background: var(--well);
+  color: var(--soft);
+  font: 12px/1.5 var(--mono);
+  user-select: none;
+}
+.code-status::before {
+  content: attr(data-filename);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.code-status::after {
+  content: attr(data-size);
+  flex: none;
+}
+.code-view pre {
+  display: flex;
+  align-items: flex-start;
+  white-space: pre;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  tab-size: 2;
+  line-height: 21px;
+}
+.code-view pre::before {
+  content: attr(data-lines);
+  position: sticky;
+  left: 0;
+  flex: none;
+  color: var(--comment);
+  border-right: 1px solid var(--line);
+  background: var(--card);
+  text-align: right;
+  font-size: 11px;
+  padding: 9px 12px;
+  user-select: none;
+  pointer-events: none;
+}
+.code-view code {
+  min-width: max-content;
+  padding: 9px 15px;
+  font: inherit;
+}
+.code-view .token.keyword {
+  color: var(--keyword);
+}
+.code-view .token.type {
+  color: var(--type);
+}
+.code-view .token.string {
+  color: var(--string);
+}
+.code-view .token.number,
+.code-view .token.boolean {
+  color: var(--numeric);
+}
+.code-view .token.comment {
+  color: var(--comment);
+  font-style: italic;
+}
+.code-view .token.function,
+.code-view .token.tag {
+  color: var(--call);
+}
+.code-view .token.property {
+  color: var(--prop);
+}
+.code-view .token.glsl.keyword,
+.code-view .token.glsl.directive {
+  color: var(--shader);
+}

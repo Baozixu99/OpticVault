@@ -1,6 +1,7 @@
 import { EngineBoundary, EngineSkeleton } from './EngineBoundary'
 import { useLayoutEffect, useState, useEffect, useRef, memo } from 'react'
 import {
+  Link2,
   Maximize,
   Minimize,
   RotateCcw,
@@ -17,7 +18,8 @@ import {
 import type { Entry, Control, Params, Stats, Theme } from '../../capsules/types'
 import { defaults, usage } from '../../capsules/integration'
 import { useUI } from '../i18n'
-import { ThemeSwitch, Overlay } from './Controls'
+import { CopyButton, ThemeSwitch, Overlay } from './Controls'
+import { parameters, linkFor, matchingPreset } from '../routes'
 import { Delivery } from './Delivery'
 
 function Editor({
@@ -176,12 +178,14 @@ const Panel = memo(function Panel({
   )
 })
 
-function Lab({ item, hidden }: { item: Entry; hidden: boolean }) {
+type LabProps = { item: Entry; hidden: boolean; preset?: number }
+function Lab({ item, hidden, preset }: LabProps) {
   const { lang, theme, t } = useUI()
   const [local, switchTheme] = useState<Theme>(theme)
   const [speed, setSpeed] = useState(1)
   const [paused, pause] = useState(false)
-  const [params, update] = useState(() => defaults(item))
+  const [params, update] = useState(() => parameters(item, preset))
+  const currentPreset = matchingPreset(item, params)
   const [data, apply] = useState(item.data)
   const [action, fire] = useState(0)
   const [version, reset] = useState(0)
@@ -226,6 +230,10 @@ function Lab({ item, hidden }: { item: Entry; hidden: boolean }) {
         <h2>{item.title[lang]}</h2>
         <span className="dependency">{item.engine}</span>
         <p>{item.description[lang]}</p>
+        <CopyButton title={t.permalink} text={linkFor('capsule', item.id, local, lang, currentPreset)}>
+          <Link2 size={16} aria-hidden />
+          <span>{t.permalink}</span>
+        </CopyButton>
       </div>
       <div className="workbench">
         <section ref={frame} data-theme={local} className={'stage ' + (full ? 'large' : '')}>
@@ -303,15 +311,15 @@ function Lab({ item, hidden }: { item: Entry; hidden: boolean }) {
           }}
         />
       </div>
-      <Delivery item={item} jsx={jsx} />
+      <Delivery item={item} jsx={jsx} theme={local} preset={currentPreset} />
     </>
   )
 }
-export function LabModal({ item, close, hidden }: { item: Entry; close: () => void; hidden: boolean }) {
+export function LabModal({ item, close, hidden, preset }: LabProps & { close: () => void }) {
   const { lang, t } = useUI()
   return (
     <Overlay label={item.title[lang] + ' · ' + t.lab} close={close}>
-      <Lab item={item} hidden={hidden} />
+      <Lab item={item} hidden={hidden} preset={preset} />
     </Overlay>
   )
 }

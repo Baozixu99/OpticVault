@@ -43,7 +43,8 @@ export function CopyButton({
       disabled={!text}
       className="copy inline-flex items-center gap-2"
       title={title ?? t.copy}
-      aria-label={title ?? t.copy}
+      aria-label={status ? t[status] : (title ?? t.copy)}
+      data-status={status}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text)
@@ -78,8 +79,6 @@ export function CopyButton({
     </button>
   )
 }
-export const cli = (id: string) =>
-  'npx shadcn@latest add ' + new URL('./r/' + id + '.json', document.baseURI).href
 
 export function Overlay({
   children,

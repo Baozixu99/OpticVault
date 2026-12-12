@@ -3,7 +3,7 @@ import { run } from './browser.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const dir = process.env.QA_DIR ?? '.qa'
+const dir = process.env.QA_DIR ?? '.qa-reports'
 await mkdir(dir, { recursive: true })
 // Measure a first visit, then a return after the new engines have come alive.
 // Collect every animation-frame interval, without capping or averaging out stalls.

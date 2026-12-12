@@ -592,6 +592,14 @@ textarea {
   border-bottom: 1px solid var(--line);
   padding: 0 64px 0 22px;
 }
+.lab-head .copy {
+  margin-left: auto;
+  flex-shrink: 0;
+  height: 30px;
+}
+.copy[data-status='copied'] {
+  color: var(--green);
+}
 .lab-head h2 {
   font-size: 18px;
   white-space: nowrap;
@@ -641,6 +649,7 @@ p {
   white-space: normal;
 }
 .lab-base .probe {
+  flex: none;
   white-space: nowrap;
 }
 aside {
@@ -785,7 +794,14 @@ textarea {
   border-bottom: 1px solid var(--line);
   overflow: auto;
 }
-.tabs button:not(.copy) {
+.tab-options {
+  min-width: 0;
+  gap: inherit;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tab-options button {
   height: 100%;
   border-bottom: 2px solid transparent;
 }
@@ -917,6 +933,7 @@ pre {
   }
   .tabs .copy {
     margin-left: auto;
+    flex: none;
   }
   .content {
     max-height: 360px;
@@ -1003,6 +1020,11 @@ pre {
     padding-left: 12px;
     gap: 5px;
   }
+  .lab-head .copy {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 7px;
+  }
   .lab-head h2 {
     font-size: 14px;
     white-space: normal;
@@ -1020,7 +1042,16 @@ pre {
   .tabs button {
     font-size: 12px;
   }
-  .tabs button:not(.copy) svg {
+  .tab-options {
+    flex: 1;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .tab-options button {
+    flex: 1;
+    min-width: 32px;
+  }
+  .tab-options button span {
     display: none;
   }
   .lab {
@@ -1149,4 +1180,37 @@ footer a:hover {
     width: 23px;
     height: 23px;
   }
+}
+
+.embed.surface {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg);
+}
+.embed:has(.embed-mark) {
+  --optic-inset-bottom: calc(34px + max(12px, env(safe-area-inset-bottom)));
+}
+.embed-mark {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  z-index: 8;
+  align-items: center;
+  gap: 3px;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  opacity: 0.78;
+}
+.embed-mark:hover,
+.embed-mark:focus-visible {
+  opacity: 1;
 }
