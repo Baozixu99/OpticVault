@@ -10,7 +10,7 @@ import { name, version } from '../../../packages/opticvault-mcp/package.json'
 const filename = name + '-' + version + '.tgz'
 const archive = new URL('mcp/' + filename, siteBase).href
 const configurations = [
-  { command: 'npx', args: ['--yes', '--package=' + archive, name] },
+  { command: 'npx', args: ['--yes', '--package=' + archive, name], env: { PUBLIC_ORIGIN: siteBase } },
   { command: 'npx', args: ['--offline', '--yes', '--package=/absolute/path/to/' + filename, name] },
   { command: 'node', args: ['/absolute/path/to/OpticVault/scripts/mcp-server.mjs'] },
 ].map((opticvault) => JSON.stringify({ mcpServers: { opticvault } }, null, 2))

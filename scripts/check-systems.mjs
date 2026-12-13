@@ -47,6 +47,7 @@ async function checkLinks(page, site) {
     const hosted = JSON.parse(await copy(page, '.mcp .copy')).mcpServers.opticvault
     const archive = site + 'mcp/opticvault-mcp-1.0.0.tgz'
     assert.equal(hosted.command, 'npx')
+    assert.equal(hosted.env.PUBLIC_ORIGIN, site)
     assert.deepEqual(hosted.args, ['--yes', '--package=' + archive, 'opticvault-mcp'])
     assert.equal(await page.locator('.mcp a').first().getAttribute('href'), archive)
     await page.locator('.mcp-options button').nth(1).click()
