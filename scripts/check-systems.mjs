@@ -44,6 +44,20 @@ async function checkLinks(page, site) {
   for (const lang of ['zh', 'en']) {
     await page.goto(site + '?lang=' + lang)
     await page.locator('.actions>button').first().click()
+    const hosted = JSON.parse(await copy(page, '.mcp .copy')).mcpServers.opticvault
+    const archive = site + 'mcp/opticvault-mcp-1.0.0.tgz'
+    assert.equal(hosted.command, 'npx')
+    assert.deepEqual(hosted.args, ['--yes', '--package=' + archive, 'opticvault-mcp'])
+    assert.equal(await page.locator('.mcp a').first().getAttribute('href'), archive)
+    await page.locator('.mcp-options button').nth(1).click()
+    const offline = JSON.parse(await copy(page, '.mcp .copy')).mcpServers.opticvault
+    assert.deepEqual(offline.args, [
+      '--offline',
+      '--yes',
+      '--package=/absolute/path/to/opticvault-mcp-1.0.0.tgz',
+      'opticvault-mcp',
+    ])
+    await page.locator('.mcp-options button').last().click()
     const config = JSON.parse(await copy(page, '.mcp .copy'))
     assert.equal(config.mcpServers.opticvault.command, 'node')
     assert(config.mcpServers.opticvault.args[0].endsWith('/scripts/mcp-server.mjs'))

@@ -808,6 +808,29 @@ textarea {
   border-radius: 14px;
   background: var(--card);
 }
+.mcp-options {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.mcp-options button {
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: var(--well);
+}
+.mcp-options button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--tint);
+}
+.mcp .links {
+  margin: 9px 0;
+  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
 .mcp p {
   margin: 0;
 }

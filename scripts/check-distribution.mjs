@@ -62,6 +62,18 @@ for (const name of expected) {
   assert(!/<\/script/i.test(code), key + ' cannot be inlined')
   manifest.push(key)
 }
+const mcp = JSON.parse(await read(join(root, 'packages/opticvault-mcp/package.json')))
+const archive = 'mcp/' + mcp.name + '-' + mcp.version + '.tgz'
+const digest = hash(await readFile(join(root, 'public', archive)))
+assert.equal((await read(join(root, 'public', archive + '.sha256'))).split(' ')[0], digest)
+const catalog = JSON.parse(await read(join(root, 'public/mcp/catalog.json')))
+assert.equal(catalog.records.length, registry.items.length)
+assert.equal(catalog.homepage, registry.homepage)
+for (const { meta, item } of catalog.records) {
+  assert.equal(meta.id, registry.items[meta.order - 1].name)
+  assert.deepEqual(item, JSON.parse(await read(join(root, 'public/r', meta.id + '.json'))))
+}
+manifest.push(archive, archive + '.sha256', 'mcp/catalog.json')
 const standalone = new Map()
 const pkg = JSON.parse(await read(join(root, 'package.json')))
 for (const manual of [compact, full]) assert(manual.includes(pkg.repository), 'Missing repository link')
@@ -102,12 +114,16 @@ const diagnostics = ts.getPreEmitDiagnostics(program)
 assert(!diagnostics.length, ts.formatDiagnosticsWithColorAndContext(diagnostics, host))
 if (!registryOnly) {
   for (const key of manifest) {
-    const data = await read(join(root, 'public', key))
-    assert.equal(hash(await read(join(root, 'dist', key))), hash(data), key + ' differs in dist')
+    const data = await readFile(join(root, 'public', key))
+    assert.equal(hash(await readFile(join(root, 'dist', key))), hash(data), key + ' differs in dist')
     if (remote) {
       const response = await fetch(new URL(key, remote), { signal: AbortSignal.timeout(20000) })
       assert.equal(response.status, 200, key)
-      assert.equal(hash(await response.text()), hash(data), key + ' remote contents differ')
+      assert.equal(
+        hash(Buffer.from(await response.arrayBuffer())),
+        hash(data),
+        key + ' remote contents differ',
+      )
     }
   }
 }

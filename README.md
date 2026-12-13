@@ -1,4 +1,4 @@
-# OpticVault 3.1
+# OpticVault 3.2
 
 [Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub](https://github.com/Baozixu99/OpticVault) · [简体中文](README.zh-CN.md)
 
@@ -154,20 +154,28 @@ For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and 
 
 ## Connect an MCP client
 
-The [MCP server](scripts/mcp-server.mjs) uses JSON-RPC 2.0 over stdio and reads local metadata and registry files. Run `npm ci` and `npm run build:registry` from the repository root. Copy the configuration from the gallery guide or use the following example. Replace the placeholder with the absolute path to your checkout.
+**Zero-clone setup, Node.js 22+.** The [standalone package](packages/opticvault-mcp/README.md) ships all 27 TSX files, bilingual controls and presets. In a running 3.2 build, open **Quick start → MCP Server → npx** and copy the configuration. It uses the versioned archive on that site. The following example assumes that 3.2 has been deployed at the project URL. For a local preview, replace the base with the preview URL and keep the server running.
 
 ```json
 {
   "mcpServers": {
     "opticvault": {
-      "command": "node",
-      "args": ["/absolute/path/to/OpticVault/scripts/mcp-server.mjs"]
+      "command": "npx",
+      "args": ["--yes", "--package=https://baozixu99.github.io/OpticVault/mcp/opticvault-mcp-1.0.0.tgz", "opticvault-mcp"]
     }
   }
 }
 ```
 
-A client can also launch `npm run --silent mcp` with the repository as its working directory. Use silent mode to keep npm output off the protocol stream. Set `PUBLIC_ORIGIN` in the server environment to generate embed and install links for your deployment, including any subdirectory. It defaults to the registry homepage.
+For a fully offline startup, download the archive and its SHA-256 file in Quick start, verify the checksum and use the **Offline** tab. Replace the placeholder with an absolute path. The package has no runtime dependencies. Its stdio tools read the bundled catalog in memory. The GitHub Pages URL points to an archive and does not require an npm registry publication.
+
+```sh
+npx --offline --yes --package=/absolute/path/to/opticvault-mcp-1.0.0.tgz opticvault-mcp
+```
+
+Set `OPTICVAULT_REGISTRY_URL` only to override the catalog with a trusted file or HTTP(S) URL. Use `mcp/catalog.json` for a new snapshot. An ordinary `r/index.json` mirror must match the packaged sources. Set `PUBLIC_ORIGIN` separately for the generated embed and install links.
+
+**From source.** With Node.js 22.18+ run `npm ci` and `npm run build:registry` from a checkout. Configure your client to run `node /absolute/path/to/OpticVault/scripts/mcp-server.mjs`, or run `npm run --silent mcp` in the checkout. Use `npm run qa:mcp-package` to pack and test the tarball in an empty project.
 
 | Tool | Arguments | Result |
 |---|---|---|
@@ -211,6 +219,7 @@ npm run qa:fallbacks
 npm run qa:optics
 npm run qa:spatial
 npm run qa:mcp
+npm run qa:mcp-package
 npm run qa:systems
 ~~~
 

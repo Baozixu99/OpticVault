@@ -67,7 +67,7 @@ export function Navbar(p: Props) {
             <img src="./optic.svg" alt="" width="36" height="36" />
             OpticVault
           </a>
-          <span className="version">v3.1</span>
+          <span className="version">v3.2</span>
           <HeroStrip count={p.count} id={p.first} paused={p.paused} />
           <div className="actions flex items-center ml-auto">
             <a

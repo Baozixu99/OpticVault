@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check:dist
+      - run: npm run qa:ssr
+      - run: npm run qa:mcp-package
       - run: npm test
       - uses: actions/upload-pages-artifact@v5
         with:

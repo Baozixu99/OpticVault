@@ -86,6 +86,8 @@ const compact = [
   '- [Full manual](' + origin + '/llms-full.txt)',
   '- [Registry](' + origin + '/r/index.json)',
   '',
+  '- [MCP catalog](' + origin + '/mcp/catalog.json)',
+  '',
   'For local MCP access run npm run build:registry, then node scripts/mcp-server.mjs over stdio. Tools: list_capsules, get_capsule_detail, get_capsule_source and get_embed_snippet.',
   '',
   '## Capsules',

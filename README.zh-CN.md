@@ -1,4 +1,4 @@
-# OpticVault 3.1
+# OpticVault 3.2
 
 [在线预览 Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub 源码仓库](https://github.com/Baozixu99/OpticVault) · [English](README.md)
 
@@ -154,20 +154,28 @@ npm run preview
 
 ## 接入 MCP Server
 
-[官方 MCP Server](scripts/mcp-server.mjs) 通过标准输入输出（stdio）处理 JSON-RPC 2.0 请求，直接读取本地元数据和注册表。在仓库根目录依次执行 `npm ci` 和 `npm run build:registry`，然后在站点接入指南复制配置，或使用下方示例。请将占位路径替换为本地脚本的绝对路径。
+**免克隆接入，需 Node.js 22 或更高版本。** [独立包](packages/opticvault-mcp/README.md)内置全部 27 份 TSX 源码、双语参数与预设。在已运行的 3.2 站点打开「接入指南 → MCP Server → npx」复制配置，即可从该站点获取固定版本归档。下方示例适用于 3.2 已部署的项目网址。本地预览请改用本机地址并保持服务运行。
 
 ```json
 {
   "mcpServers": {
     "opticvault": {
-      "command": "node",
-      "args": ["/absolute/path/to/OpticVault/scripts/mcp-server.mjs"]
+      "command": "npx",
+      "args": ["--yes", "--package=https://baozixu99.github.io/OpticVault/mcp/opticvault-mcp-1.0.0.tgz", "opticvault-mcp"]
     }
   }
 }
 ```
 
-如果客户端可指定工作目录，也可以在仓库根目录运行 `npm run --silent mcp`。静默模式避免 npm 日志混入协议输出。生成嵌入和安装链接时默认使用注册表中的站点首页，可通过服务端环境变量 `PUBLIC_ORIGIN` 指定包含子目录的完整部署地址。
+若需彻底离线启动，在接入指南下载归档和 SHA-256 文件，核对摘要后选择「离线包」。把示例路径改为本机绝对路径。子包无运行时依赖，stdio 工具从内置快照读取数据。此方式直接使用静态站点的归档，无需依赖 npm 公共仓库发布。
+
+```sh
+npx --offline --yes --package=/absolute/path/to/opticvault-mcp-1.0.0.tgz opticvault-mcp
+```
+
+需要切换数据源时才设置 `OPTICVAULT_REGISTRY_URL`，可填可信本地路径、文件 URL 或 HTTP(S) 地址。跨版本请用完整的 `mcp/catalog.json`，普通 `r/index.json` 镜像须与内置源码匹配。通过 `PUBLIC_ORIGIN` 单独设置生成的嵌入和安装链接的站点根地址。
+
+**源码接入。** 在 Node.js 22.18+ 的仓库根目录执行 `npm ci` 和 `npm run build:registry`。客户端可调用 `node /绝对路径/OpticVault/scripts/mcp-server.mjs`，或在仓库目录运行 `npm run --silent mcp`。使用 `npm run qa:mcp-package` 打包并在空白项目中验证。
 
 | 工具 | 参数 | 返回内容 |
 |---|---|---|
@@ -211,6 +219,7 @@ npm run qa:fallbacks
 npm run qa:optics
 npm run qa:spatial
 npm run qa:mcp
+npm run qa:mcp-package
 npm run qa:systems
 ~~~
 

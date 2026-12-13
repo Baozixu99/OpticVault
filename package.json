@@ -1,6 +1,6 @@
 {
   "name": "optic-vault",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "repository": "https://github.com/Baozixu99/OpticVault",
   "homepage": "https://github.com/Baozixu99/OpticVault",
   "type": "module",
@@ -14,7 +14,9 @@
     "test": "node scripts/check-physics.mjs && node scripts/check-whip.mjs && node scripts/check-motion.mjs && node scripts/check-embodied.mjs",
     "build:screenshots": "node scripts/build-screenshots.mjs",
     "build:og": "node scripts/build-og.mjs",
-    "build:registry": "node scripts/build-registry.mjs && node scripts/build-standalone.mjs",
+    "build:registry": "node scripts/build-registry.mjs && node scripts/build-standalone.mjs && npm run build:mcp",
+    "build:mcp": "node scripts/build-mcp.mjs --archive",
+    "qa:mcp-package": "node scripts/check-mcp-package.mjs",
     "mcp": "node scripts/mcp-server.mjs",
     "qa:next": "node scripts/check-next.mjs",
     "qa:mobile": "node scripts/check-mobile.mjs",

@@ -9,3 +9,6 @@ dist/
 *.local
 .env*.local
 public/standalone/
+packages/opticvault-mcp/bin/cli.mjs
+packages/opticvault-mcp/data/catalog.json
+public/mcp/

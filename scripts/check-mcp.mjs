@@ -18,10 +18,12 @@ const current = {
 
 // Talk to a real subprocess from outside its project root. Each response must
 // arrive before stdin closes, and even a full TSX file must occupy one line.
-async function withServer(origin, test) {
-  const child = spawn(process.execPath, [server], {
-    cwd: new URL('scripts/', root),
-    env: { ...process.env, PUBLIC_ORIGIN: origin },
+async function withServer(options, origin, test) {
+  const args = [options.entry ?? server]
+  if (options.offline) args.unshift('--import', 'data:text/javascript,delete%20globalThis.fetch')
+  const child = spawn(process.execPath, args, {
+    cwd: options.cwd ?? new URL('scripts/', root),
+    env: { ...process.env, PUBLIC_ORIGIN: origin, OPTICVAULT_REGISTRY_URL: options.registry ?? '' },
     windowsHide: true,
   })
   const closed = once(child, 'close')
@@ -81,10 +83,10 @@ async function withServer(origin, test) {
   }
 }
 
-export async function checkMcp() {
+export async function checkMcp(options = {}) {
   const index = JSON.parse(await read('public/r/index.json'))
   const dirs = await readdir(new URL('src/capsules/', root))
-  const report = await withServer('', async ({ send, request, exchange, call }) => {
+  const report = await withServer(options, '', async ({ send, request, exchange, call }) => {
     const init = await request('initialize', {
       protocolVersion: '2025-11-25',
       capabilities: {},
@@ -163,7 +165,9 @@ export async function checkMcp() {
     assert.deepEqual(JSON.parse(Buffer.from(url.searchParams.get('p'), 'base64url').toString()), params)
     assert.match(snippet.iframe, /^<iframe[\s\S]*<\/iframe>$/)
     assert(snippet.iframe.includes('src="' + snippet.url.replaceAll('&', '&amp;') + '"'))
-    assert.equal(snippet.cli, 'npx shadcn@latest add ' + index.homepage + '/r/' + id + '.json')
+    const homepage = options.homepage ?? index.homepage
+    assert.equal(url.origin + url.pathname, homepage + '/')
+    assert.equal(snippet.cli, 'npx shadcn@latest add ' + homepage + '/r/' + id + '.json')
 
     await exchange('{', null, -32700)
     await exchange({ jsonrpc: '2.0', method: 3 }, null, -32600)
@@ -190,7 +194,7 @@ export async function checkMcp() {
   })
 
   const base = 'https://example.org/gallery'
-  await withServer(base, async ({ request, call }) => {
+  await withServer(options, base, async ({ request, call }) => {
     const discover = await request('server/discover', { _meta: current })
     assert(discover.supportedVersions.includes('2026-07-28'))
     assert(discover.capabilities.tools && discover._meta['io.modelcontextprotocol/serverInfo'].name)

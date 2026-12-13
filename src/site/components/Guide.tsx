@@ -4,19 +4,21 @@ import { useUI } from '../i18n'
 import { CopyButton, Overlay } from './Controls'
 import { cli } from '../repository'
 import { capsules } from '../../capsules'
+import { siteBase } from '../routes'
+import { name, version } from '../../../packages/opticvault-mcp/package.json'
 
-const mcp = JSON.stringify(
-  {
-    mcpServers: {
-      opticvault: { command: 'node', args: ['/absolute/path/to/OpticVault/scripts/mcp-server.mjs'] },
-    },
-  },
-  null,
-  2,
-)
+const filename = name + '-' + version + '.tgz'
+const archive = new URL('mcp/' + filename, siteBase).href
+const configurations = [
+  { command: 'npx', args: ['--yes', '--package=' + archive, name] },
+  { command: 'npx', args: ['--offline', '--yes', '--package=/absolute/path/to/' + filename, name] },
+  { command: 'node', args: ['/absolute/path/to/OpticVault/scripts/mcp-server.mjs'] },
+].map((opticvault) => JSON.stringify({ mcpServers: { opticvault } }, null, 2))
 
 export function Guide({ initial, close }: { initial?: string; close: () => void }) {
   const { t, lang } = useUI()
+  const [mode, setMode] = useState(0)
+  const mcp = configurations[mode]
   const [id, set] = useState(initial ?? capsules[0]?.id)
   const entry = capsules.find((c) => c.id === id)
   return (
@@ -48,9 +50,24 @@ export function Guide({ initial, close }: { initial?: string; close: () => void 
       <section className="mcp">
         <div className="flex items-center justify-between gap-2">
           <h3>MCP Server · stdio</h3>
-          <CopyButton text={mcp} title={t.mcpCopy} />
+          <CopyButton key={mode} text={mcp} title={t.mcpCopy} />
         </div>
-        <p>{t.mcpHelp}</p>
+        <div className="mcp-options" role="group" aria-label="MCP">
+          {['npx', t.mcpOffline, t.mcpLocal].map((label, index) => (
+            <button key={label} aria-pressed={index === mode} onClick={() => setMode(index)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p>{[t.mcpHosted, t.mcpDownload, t.mcpHelp][mode]}</p>
+        <div className="links flex gap-5">
+          <a download={filename} href={archive}>
+            {filename}
+          </a>
+          <a href={archive + '.sha256'} download>
+            SHA-256
+          </a>
+        </div>
         <pre>{mcp}</pre>
       </section>
       <h3>{t.ai}</h3>

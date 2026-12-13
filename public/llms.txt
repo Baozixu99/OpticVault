@@ -9,6 +9,8 @@
 - [Full manual](https://baozixu99.github.io/OpticVault/llms-full.txt)
 - [Registry](https://baozixu99.github.io/OpticVault/r/index.json)
 
+- [MCP catalog](https://baozixu99.github.io/OpticVault/mcp/catalog.json)
+
 For local MCP access run npm run build:registry, then node scripts/mcp-server.mjs over stdio. Tools: list_capsules, get_capsule_detail, get_capsule_source and get_embed_snippet.
 
 ## Capsules

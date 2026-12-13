@@ -1,0 +1,28 @@
+{
+  "name": "opticvault-mcp",
+  "version": "1.0.0",
+  "description": "Offline stdio MCP tools for 27 portable OpticVault React simulations",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Baozixu99/OpticVault.git",
+    "directory": "packages/opticvault-mcp"
+  },
+  "homepage": "https://baozixu99.github.io/OpticVault/",
+  "type": "module",
+  "bin": {
+    "opticvault-mcp": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/cli.mjs",
+    "data/catalog.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/build-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
