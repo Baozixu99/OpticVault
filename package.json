@@ -12,6 +12,7 @@
     "build": "npm run check && npm run build:registry && npm run build:og && vite build",
     "preview": "vite preview",
     "test": "node scripts/check-physics.mjs && node scripts/check-whip.mjs && node scripts/check-motion.mjs && node scripts/check-embodied.mjs",
+    "record:showreel": "node scripts/record-showreel.mjs",
     "build:screenshots": "node scripts/build-screenshots.mjs",
     "build:og": "node scripts/build-og.mjs",
     "build:registry": "node scripts/build-registry.mjs && node scripts/build-standalone.mjs && npm run build:mcp",

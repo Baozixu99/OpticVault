@@ -47,7 +47,7 @@ async function fit(page) {
   const overflow = await page.evaluate(() => {
     const list = [
       document.documentElement,
-      ...document.querySelectorAll('.topbar,.wall,dialog,dialog .workbench'),
+      ...document.querySelectorAll('.topbar,.wall,dialog,dialog .workbench,.showreel,.reel-plate'),
     ]
     return list
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -187,6 +187,21 @@ async function test(name) {
       await page.locator('.embed canvas').evaluate((c) => getComputedStyle(c).touchAction),
       /pan-y/,
     )
+    await page.goto(site + '?showreel=1&lang=zh')
+    await page.waitForFunction(() => document.querySelectorAll('.reel-shot canvas').length === 4)
+    await page.locator('.reel-shot[data-order="10"] canvas').waitFor()
+    await page.waitForFunction(() => window.audit().live === 2)
+    assert.equal(await page.evaluate(() => window.audit().peak), 2)
+    await fit(page)
+    await page.setViewportSize({ width: 800, height: 720 })
+    await page.locator('.reel-shot[data-order="24"] canvas').waitFor()
+    await page.waitForFunction(() => window.audit().live === 3)
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.locator('.reel-shot[data-order="10"] canvas').waitFor()
+    await page.waitForFunction(() => window.audit().live === 2)
+    assert.deepEqual(await page.evaluate(() => window.audit().violations), [])
+    await fit(page)
+    console.log(name, 'showreel: 4 scenes, 2 → 3 → 2 live WebGL contexts')
     // Resize a loaded wall with enough visible GPU cards to exercise promotion
     // and demotion. No scroll or intersection event should be needed.
     await page.setViewportSize({ width: 800, height: 3000 })

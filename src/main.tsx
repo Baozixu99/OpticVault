@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, useCallback, useMemo } from 'react'
+import { lazy, Suspense, useState, useLayoutEffect, useCallback, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { repository } from './site/repository'
 import { ArrowUp } from 'lucide-react'
@@ -126,4 +126,13 @@ function Gallery({
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const Showreel = lazy(() => import('./site/components/Showreel'))
+createRoot(document.getElementById('root')!).render(
+  new URLSearchParams(location.search).get('showreel') === '1' ? (
+    <Suspense fallback={null}>
+      <Showreel />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+)
