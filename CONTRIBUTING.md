@@ -11,9 +11,10 @@ The gallery, CLI registry, MCP server, offline exporter, prompt, manuals and sou
 
 ## Runtime checklist
 
+- Put `'use client'` on the first line. Keep browser APIs and canvas resources inside mount or input handlers. Verify both themes with `npm run qa:ssr` after generating the registry.
 - Implement optional `lang`, `theme`, `runState`, `timeScale`, `maxDpr` and `onTelemetry`. Apply input changes without losing simulation time. Support 0.2×, 0.5×, 1× and 2×. Use a stable integration step or substeps for stiff dynamics.
 - Active mode follows refresh at DPR ≤ 2. Ambient mode draws at about 30 FPS at DPR ≤ 1.25, with autonomous motion. Pause stops integration and recurring animation frames. Report measured FPS and a meaningful scale no more than twice a second. Keep animation state outside React.
-- Observe the host, including DPR changes. Release listeners, animation frames, observers, textures, framebuffers, geometry, programs and contexts on unmount. Preserve the last WebGL frame for the scheduler snapshot. Dispose the renderer before explicitly releasing a Three.js context.
+- Observe the host, including DPR changes. Release listeners, animation frames, observers, textures, framebuffers, geometry, programs and contexts on unmount. Preserve the last WebGL frame for the scheduler snapshot. Dispose the renderer before explicitly releasing a Three.js context. Shrink retired GPU canvases to 1×1 after cleanup. Preserve vertical touch scrolling in the gallery, including on nested canvases.
 - Keep wheel scrolling intact unless modified by Ctrl or ⌘. Handle pointer cancellation, touch input, a narrow host, a tab returning to focus and a lab closing during a drag.
 - Light mode needs standard alpha, legible jewel colors and absorption where appropriate. Reserve additive blending for dark mode. Use only procedural content. Document approximations in numerical models and test the invariant that drives the interaction.
 
@@ -23,4 +24,6 @@ Run `npm ci`, `npm test`, `npm run build`, `npm run check:dist`, `npm run qa:sys
 
 The v3 browser suite covers 27 capsules over 13 rows (52 cells). GPU capsules must call `onReady` after the first rendered frame. Run `npm run build:previews` after the initial build, then rebuild to include light and dark WebP frames. When adding a capsule, update the grid and category expectations and add a focused interaction test. Describe special GPU requirements in the pull request.
 
-Run `npm run build:registry` after changing metadata or component code. Include generated registry and manual changes in the release commit. Leave `public/standalone/` out of version control. Run `npm run qa:mcp` to verify the stdio tools against the local registry. The [README](README.md#connect-an-mcp-client) includes a client configuration.
+Run `npm run build:registry` after changing metadata or component code. Include generated registry and manual changes in the release commit. Leave `public/standalone/`, `public/mcp/`, the generated package bin and catalog, and recorded videos out of version control. Run `npm run qa:mcp` to verify the stdio tools against the local registry. The [README](README.md#connect-an-mcp-client) includes a client configuration.
+
+Run `npm run qa:mcp-package` to check the installed archive and its offline snapshot. Install both browsers with `npx playwright install chromium webkit` for `npm run qa:mobile`. Use `npm run qa:next` for a clean shadcn install and hydration in Next.js 15 and 16. The optional `node scripts/check-next.mjs 14` covers React 18. These framework checks download isolated dependencies under `.qa/`.

@@ -4,10 +4,11 @@
 
 **27 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT
 
-陈列墙共 13 行、52 格，最后两行是新增的计算机系统微架构与实时内核专区。在 **24 号跨域共享内存与门铃中断舱** 打开双端洪泛并触发实时门铃，观察 P99 往返时延。接着在 25 号查看仲裁权重与截止期，在 26 号比较局部和随机跨页访存，最后按住 27 号的核心，观察热量扩散与降频保护。
+[![彩墨、粒子骑行、激光雷达规划和跨域门铃四宫格实拍](docs/screenshots/00-showreel-grid.webp)](https://baozixu99.github.io/OpticVault/?showreel=1&lang=zh)
 
-![系统微架构与实时内核专区浅色实测](docs/screenshots/10-systems-light.webp)
-![系统微架构与实时内核专区深色实测](docs/screenshots/11-systems-dark.webp)
+[打开四宫格实时演示](https://baozixu99.github.io/OpticVault/?showreel=1&lang=zh) · [录制演示视频](#录制演示视频) · [双语首发手册](docs/LAUNCH_KIT.md)
+
+陈列墙共 13 行、52 格，最后两行是新增的计算机系统微架构与实时内核专区。在 **24 号跨域共享内存与门铃中断舱** 打开双端洪泛并触发实时门铃，观察 P99 往返时延。接着在 25 号查看仲裁权重与截止期，在 26 号比较局部和随机跨页访存，最后按住 27 号的核心，观察热量扩散与降频保护。
 
 在已配置 shadcn 的项目中执行以下命令，即可安装跨域共享内存组件。
 
@@ -130,6 +131,19 @@ export function MotionStudy() {
 
 内置样本为模拟数据，FPS 和规模指标由组件在运行时报告。地球使用简化大陆轮廓。系统专区的时延、超期次数和结温反映仿真模型的运行情况。
 
+[系统专区浅色实拍](docs/screenshots/10-systems-light.webp) · [系统专区深色实拍](docs/screenshots/11-systems-dark.webp)
+
+## 录制演示视频
+
+执行 `npm run build` 和 `npx playwright install chromium` 后，在预览地址加上 `?showreel=1&lang=zh` 即可观看四个真实引擎同屏自动演示。仅允许两个 WebGL 上下文的设备会将右下角的 IPC 换成 2D 机械臂。追加 `&shot=3` 可单独观看彩墨流体。[录制脚本](scripts/record-showreel.mjs)每输出一帧视频就推进两次仿真。
+
+~~~sh
+npm run record:showreel
+npm run record:showreel -- --extended
+~~~
+
+第一条命令生成 10 秒、1280×720、30 帧每秒的 `.qa-reports/opticvault-showreel.webm`，同时更新顶部封面。将带有 libvpx-vp9 和 libx264 的 FFmpeg 加入 PATH，或设置 `FFMPEG_PATH` 指向可执行文件，即可同时生成 H.264 MP4。第二条命令需要该编码器，会额外生成包含七段特写的 34 秒 MP4。视频保留在 Git 之外。详见[验收报告](docs/QA.md)。
+
 ## 架构与调度
 
 - [组件层](src/capsules)维护渲染、输入和资源生命周期。[注册表](src/capsules/index.ts)按目录配对元数据、React.lazy 运行模块和独立的 Vite `?raw` 源码。实验舱与分发脚本共用 [Props 表及 JSX 生成器](src/capsules/integration.ts)。
@@ -154,7 +168,7 @@ npm run preview
 
 ## 接入 MCP Server
 
-**免克隆接入，需 Node.js 22 或更高版本。** [独立包](packages/opticvault-mcp/README.md)内置全部 27 份 TSX 源码、双语参数与预设。在已运行的 3.2 站点打开「接入指南 → MCP Server → npx」复制配置，即可从该站点获取固定版本归档。下方示例适用于 3.2 已部署的项目网址。本地预览请改用本机地址并保持服务运行。
+**免克隆接入，需 Node.js 22 或更高版本。** [独立包](packages/opticvault-mcp/README.md)内置全部 27 份 TSX 源码、双语参数与预设。在已运行的 3.2 站点打开「接入指南 → MCP Server → npx」复制配置，即可从该站点获取固定版本归档。复制的配置通过 `PUBLIC_ORIGIN` 让嵌入链接和安装地址也指向该站点。下方示例适用于 3.2 已部署的项目网址。本地预览请改用本机地址并保持服务运行。
 
 ```json
 {
@@ -203,7 +217,7 @@ npm run preview
 
 ## 验证
 
-数值回归覆盖曲柄、机械链、流场、鸟群、碎裂拓扑、织物、轨迹截断和六足落点。用 `npx playwright install chromium webkit` 安装浏览器，或通过 `CHROMIUM_PATH` 指向本地 Chromium。生产构建完成后依次运行下列命令。
+数值回归覆盖曲柄、机械链、流场、鸟群、碎裂拓扑、织物、轨迹截断和六足落点。用 `npx playwright install chromium webkit` 安装两种浏览器。`CHROMIUM_PATH` 可单独指定 Chromium 路径。生产构建完成后依次运行下列命令。
 
 ~~~sh
 npm test

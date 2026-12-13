@@ -4,10 +4,11 @@
 
 **27 interactive simulations for React 19** · TypeScript · MIT
 
-Explore 52 cells across 13 rows. The new systems and real-time kernel labs occupy the last two rows. In **24 · Cross-Domain IPC Rings**, flood both senders and trigger an RT doorbell. Track the P99 round-trip time. In 25, inject a traffic surge to see how the scheduler protects periodic control messages. Try random page accesses in 26, then hold a core in 27 to see heat spread and the clock slow down.
+[![Color mixing, a particle cyclist, LiDAR navigation and IPC rings](docs/screenshots/00-showreel-grid.webp)](https://baozixu99.github.io/OpticVault/?showreel=1&lang=en)
 
-![Systems labs in Light Optical](docs/screenshots/10-systems-light.webp)
-![Systems labs in Dark Glow](docs/screenshots/11-systems-dark.webp)
+[Play the four live scenes](https://baozixu99.github.io/OpticVault/?showreel=1&lang=en) · [Record a clip](#record-a-clip) · [Launch kit](docs/LAUNCH_KIT.md)
+
+Explore 52 cells across 13 rows. The new systems and real-time kernel labs occupy the last two rows. In **24 · Cross-Domain IPC Rings**, flood both senders and trigger an RT doorbell. Track the P99 round-trip time. In 25, inject a traffic surge to see how the scheduler protects periodic control messages. Try random page accesses in 26, then hold a core in 27 to see heat spread and the clock slow down.
 
 Install one component in a project configured for shadcn.
 
@@ -130,6 +131,19 @@ The arm uses a procedural stochastic policy. The flight planner uses simulated g
 
 Built-in sample data is synthetic. Components report measured frame rates and scene sizes at runtime. Coastlines are approximate. The systems labs simulate timing, page walks and temperature. Latencies, deadline counts and thermal readings describe those models only.
 
+[Systems labs in Light Optical](docs/screenshots/10-systems-light.webp) · [Systems labs in Dark Glow](docs/screenshots/11-systems-dark.webp)
+
+## Record a clip
+
+After `npm run build` and `npx playwright install chromium`, open `?showreel=1` in the preview for four live scenes. On two-context devices, a 2D mechanical arm takes the place of the IPC rings. Add `&shot=3` to fill the frame with the fluid solver. The [recorder](scripts/record-showreel.mjs) drives the same components at two simulation steps per video frame.
+
+~~~sh
+npm run record:showreel
+npm run record:showreel -- --extended
+~~~
+
+The first command writes a 10-second, 1280×720, 30 fps WebM to `.qa-reports/opticvault-showreel.webm` and refreshes the cover above. Install FFmpeg with libvpx-vp9 and libx264 on PATH or set `FFMPEG_PATH` to its executable to generate H.264 MP4 as well. The second command requires this encoder and adds a 34-second MP4 with seven close-ups. Keep videos outside Git. See [test results](docs/QA.md).
+
 ## Architecture
 
 - [Capsules](src/capsules) own their render loops, resources, controls and input handling. [The registry](src/capsules/index.ts) pairs each metadata module with a React.lazy runtime and a separate Vite `?raw` import. The lab and distribution script share [prop descriptions and JSX generation](src/capsules/integration.ts).
@@ -154,7 +168,7 @@ For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and 
 
 ## Connect an MCP client
 
-**Zero-clone setup, Node.js 22+.** The [standalone package](packages/opticvault-mcp/README.md) ships all 27 TSX files, bilingual controls and presets. In a running 3.2 build, open **Quick start → MCP Server → npx** and copy the configuration. It uses the versioned archive on that site. The following example assumes that 3.2 has been deployed at the project URL. For a local preview, replace the base with the preview URL and keep the server running.
+**Zero-clone setup, Node.js 22+.** The [standalone package](packages/opticvault-mcp/README.md) ships all 27 TSX files, bilingual controls and presets. In a running 3.2 build, open **Quick start → MCP Server → npx** and copy the configuration. It uses the versioned archive on that site and sets `PUBLIC_ORIGIN` so generated links open on the same host. The following example assumes that 3.2 has been deployed at the project URL. For a local preview, replace the base with the preview URL and keep the server running.
 
 ```json
 {
@@ -203,7 +217,7 @@ npm run preview
 
 ## Verification
 
-Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth, rollout clipping and tripod contacts. Install Chromium with `npx playwright install chromium webkit` or set `CHROMIUM_PATH` to an existing executable. After building, run the browser suites below.
+Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth, rollout clipping and tripod contacts. Install both browsers with `npx playwright install chromium webkit`. `CHROMIUM_PATH` can override the Chromium executable. After building, run the browser suites below.
 
 ~~~sh
 npm test

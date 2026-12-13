@@ -1,4 +1,4 @@
-# OpticVault v3.0 交付报告
+# OpticVault v3.2.0 交付报告
 
 2026-12-13 · Windows · Node 24.12.0 · Chromium 159.0.8154.6 · GeForce RTX 4060 · ANGLE D3D11
 
@@ -6,14 +6,35 @@
 
 **27 个独立引擎，13 行 × 4 列，52 格无空洞。** 测试基于本地生产构建。下表为 Chromium 的单次采样，时延、温度、功耗和命中率来自仿真模型，不代表真实芯片的性能或硬实时保证。
 
+## 跨端验收
+
+- [Node SSR](../scripts/check-ssr.mjs) 直接读取分发 JSON，验证首行客户端边界，再在没有 DOM 和 Path2D 的进程中加载 27 个组件。16 号的路径初始化已移入挂载阶段。明暗两种主题共 54 次 `renderToString` 全部通过，CI 在每次推送和拉取请求运行该检查。
+- [框架集成](../scripts/check-next.mjs) 在三个隔离应用中使用 shadcn 添加全部组件。Next.js 14.2.35 配 React 18，15.5.29 和 16.5.1 配 React 19。每版完成 27 次安装、54 次预渲染与浏览器水合，共 162 例，未记录运行时错误或警告。执行 `npm run qa:next` 和 `node scripts/check-next.mjs 14` 可复验。
+- [触控回归](../scripts/check-mobile.mjs) 覆盖 375、390、430 像素宽度、单列画廊、实验舱抽屉和嵌入页。在 Chromium 中向上滑动 02、07、15、17、21、24 的画布，页面均实际滚动。另用双指事件验证实验舱与嵌入页的缩放，对允许页面滚动的 iframe 检查 `touch=scroll`。
+- [独立 MCP](../scripts/check-mcp-package.mjs) 以空缓存运行 npm exec，验证离线归档、HTTP 归档、内置目录、本地路径、文件 URL、HTTP 目录、兼容注册表、失败重试和缓存。初始化、工具发现、四个工具及 27 份组件源码比对均通过。归档内置快照，无需下载第三方运行时依赖。网站的 npx 选项同时设置归档地址和生成链接的站点根路径。
+- [四宫格](../src/site/components/Showreel.tsx) 在桌面实时运行 03、02、22、24。WebGL 上限为 2 时，用纯 Canvas 2D 的 10 代替 24，单镜头仍可通过 `?showreel=1&shot=24` 观看。[录制脚本](../scripts/record-showreel.mjs) 用固定时钟推进引擎，输出每秒 30 帧的 1280×720 视频。短片 300 帧，长片 1,020 帧。短片记录到 4 次重规划和 7 次门铃应答，H.264 文件为 4,823,419 字节。两个 MP4 和一个 WebM 均通过完整解码。封面与[首发手册](LAUNCH_KIT.md)一同入库，视频独立交付。
+
+### 移动端上下文
+
+在 390×844、设备像素比 3 的触控视口滚至第 13 行再返回，进入并关闭 24 号实验舱。以下按 WebGL 上下文计数，退场时同时检查上下文已丢失、画布宽高均为 1。最后仍在显示的画布单独列出。
+
+| Playwright 模拟 | 创建 | 退场并缩至 1×1 | 仍活跃 | 同时存活峰值 | 巡航 / 活动 DPR |
+|---|---:|---:|---:|---:|---:|
+| Chromium 159 | 16 | 15 | 1 | 2 | 1.00 / 1.50 |
+| WebKit 26.4 | 22 | 21 | 1 | 2 | 1.00 / 1.50 |
+
+四宫格在手机、平板、手机间切换时，两个浏览器均保持四个实时画面，上下文数依次为 2、3、2。另测触控视口在 800、730、1024、1100 像素宽度之间切换，配额依次为 3、2、3、2。报告 4 GB 内存时，900 像素宽也限制为 2。浏览器模拟只能观察上下文、尺寸和页面行为。尚未测量真机 iOS Safari 的物理显存和长时稳定性。
+
+![四宫格实拍](screenshots/00-showreel-grid.webp)
+
 ## 第 12～13 行 · 系统微架构与实时内核
 
 | 编号与实现 | 交互及测量 | 实验舱 FPS（浅 / 深） |
 |---|---|---|
-| [24 跨域 IPC](../src/capsules/24-cross-domain-ipc-ring/CrossDomainIpcRing.tsx) · Three.js | 启用双端洪泛，数据环占用从 9/24 升至 21/24，深色从 8/24 升至 22/24。两次实时阻塞为 0，模拟 P99 均为 5.75 µs。核对独立读写指针、紧急门铃应答、旋转、缩放及 40/16 槽 JSON 拓扑。 | 58 / 57 |
-| [25 混合关键级调度](../src/capsules/25-mixed-criticality-scheduler/MixedCriticalityScheduler.tsx) · Canvas 2D | 在低关键级队列注入洪峰，FG-WRR 将高关键级权重从 8 提升到 19。最高响应 7 µs，截止期 8 µs，超期 0 次。 | 58 / 59 |
-| [26 两阶段 MMU](../src/capsules/26-two-stage-mmu-walker/TwoStageMmuWalker.tsx) · Canvas 2D | 两级基数树、TLB 回填与四核 MESI。分别在左右半区注入 60 次以上访问，近期命中率从 100% 降至 27% 和 19%。同时验证缓存容量与主动失效。 | 58 / 58 |
-| [27 SoC 热扩散](../src/capsules/27-soc-thermal-diffusion/SocThermalDiffusion.tsx) · WebGL2 | RGBA8 双 FBO 打包温度场，多步求解各向异性热传导。按住核心后触发 90°C 保护，频率从 3.2 降至 1 GHz。松手后结温降至 76.7 / 76.2°C，退出限频。 | 56 / 56 |
+| [24 跨域 IPC](../src/capsules/24-cross-domain-ipc-ring/CrossDomainIpcRing.tsx) · Three.js | 启用双端洪泛，数据环占用从 8/24 升至 22/24，深色从 8/24 升至 20/24。两次实时阻塞为 0，模拟 P99 均为 5.75 µs。核对独立读写指针、紧急门铃应答、旋转、缩放及 40/16 槽 JSON 拓扑。 | 177 / 177 |
+| [25 混合关键级调度](../src/capsules/25-mixed-criticality-scheduler/MixedCriticalityScheduler.tsx) · Canvas 2D | 在低关键级队列注入洪峰，FG-WRR 将高关键级权重从 8 提升到 19。最高响应 7 µs，截止期 8 µs，超期 0 次。 | 182 / 182 |
+| [26 两阶段 MMU](../src/capsules/26-two-stage-mmu-walker/TwoStageMmuWalker.tsx) · Canvas 2D | 两级基数树、TLB 回填与四核 MESI。分别在左右半区注入 60 次以上访问，近期命中率均从 100% 降至 19%。同时验证缓存容量与主动失效。 | 182 / 182 |
+| [27 SoC 热扩散](../src/capsules/27-soc-thermal-diffusion/SocThermalDiffusion.tsx) · WebGL2 | RGBA8 双 FBO 打包温度场，多步求解各向异性热传导。按住核心后触发 90°C 保护，频率从 3.2 降至 1 GHz。松手后结温降至 77.01 / 77.03°C，退出限频。 | 176 / 178 |
 
 ![第 12～13 行浅色实拍](screenshots/10-systems-light.webp)
 
@@ -25,15 +46,15 @@
 
 - [系统专项](../scripts/check-systems.mjs)使用 Playwright 实际调节颜色、数字、开关、枚举和速度，验证地址栏、复制链接、重开、重置、真实 iframe、无效参数回退，以及关闭弹窗后保留无关查询项和片段。与预设完全匹配时复用 `preset`，其他差异用 `p` 编码，播放倍率走 `speed`。链接不携带本地 JSON。
 - [分享专项](../scripts/check-sharing.mjs)实际加载 27 个无徽标嵌入页。22 号额外核对 720×480 iframe、视角和投障，13 号核对 GLSL 高亮、字节数与源码复制。首页与嵌入页均未提前加载代码高亮模块。
-- 执行 `npm run build:registry` 后，在实验舱点击「导出离线单文件 HTML」。导出时需能读取站点脚本，Three.js 仅随使用它的引擎内联。导出保留当前主题、语言、控件、倍率和已应用的 JSON。脚本用独立的离线浏览器上下文通过 `file://` 打开全部 27 个下载件，逐项等待实际画布和非零帧率，校验特殊字符、配置、数据和运行时。外部请求为 0，文件大小 205,641～942,407 字节，960×600 下首个遥测窗口为 50～62 FPS，中位数 57。帧率受设备和浏览器刷新节奏影响。
-- 另用 1280×720 禁网窗口复验每个引擎的浅色与深色默认导出，共 54 份。全部启动，未记录外部请求或控制台警告。
+- 执行 `npm run build:registry` 后，在实验舱点击「导出离线单文件 HTML」。导出时需能读取站点脚本，Three.js 仅随使用它的引擎内联。导出保留当前主题、语言、控件、倍率和已应用的 JSON。脚本用独立的离线浏览器上下文通过 `file://` 打开全部 27 个下载件，逐项等待实际画布和非零帧率，校验特殊字符、配置、数据和运行时。外部请求为 0，文件大小 205,641～942,426 字节，960×600 下首个遥测窗口为 50～184 FPS，中位数 177。帧率受设备和浏览器刷新节奏影响。
+- 另用 1280×720 禁网窗口复验每个引擎的浅色与深色默认导出，共 54 份，合计 21,469,999 字节。全部启动，未记录外部请求或控制台警告。
 - [MCP 接入说明](../README.zh-CN.md#接入-mcp-server)提供可复制配置。在仓库完成 `npm ci`、`npm run build:registry` 后，用 Node 运行 [服务端](../scripts/mcp-server.mjs)，或执行 `npm run --silent mcp`。[协议专项](../scripts/check-mcp.mjs)从其他工作目录启动子进程，验证初始化、发现、`tools/list`、`tools/call`、错误恢复和自定义站点地址。四个工具 `list_capsules`、`get_capsule_detail`、`get_capsule_source`、`get_embed_snippet` 均通过，27 份源码逐字比对一致。
-- 在 Pages 的 `/OpticVault/` 路径构建后运行 `npm run qa:systems`，原始测量写入 `.qa-reports/systems.json`。运行 `CAPTURE=1` 环境下的 `npm run qa` 和 `npm run qa:guard`，再执行 `npm run build:screenshots`。11 张实拍图共 1,801,018 字节，四张长图缩到 1,000 像素宽，其余保留原尺寸。
+- 在 Pages 的 `/OpticVault/` 路径构建后运行 `npm run qa:systems`，原始测量写入 `.qa-reports/systems.json`。运行 `CAPTURE=1` 环境下的 `npm run qa` 和 `npm run qa:guard`，再执行 `npm run build:screenshots`。11 张实拍图共 1,734,950 字节，长图缩到 960 像素宽，其余保留原尺寸。另用 `npm run record:showreel` 生成四宫格封面，12 张图总计控制在 2 MB 以内。
 
 ## 调度与打包
 
 - [注册表](../src/capsules/index.ts)首屏只同步读取元数据。React.lazy 载入运行组件，Suspense 显示磨砂骨架。独立的 Vite `?raw` 分包按需读取同一份 TSX。顶栏中英计数都取完整注册表的长度，筛选不会改变引擎总数。
-- [调度器](../src/scheduler/ViewportScheduler.tsx)统一分配六个 WebGL 名额。实验舱独占舞台，首页依次比较指针焦点、距视口中心的二维距离，等距时保留最近使用者。先通知离场，再激活入场。巡航目标 30 FPS、DPR 上限 1.25，悬停和实验舱跟随刷新率、DPR 上限 2。
+- [调度器](../src/scheduler/ViewportScheduler.tsx)按[设备预算](../src/scheduler/useDeviceBudget.ts)分配 2、3 或 6 个 WebGL 名额。实验舱独占舞台，首页依次比较指针焦点、距视口中心的二维距离，等距时保留最近使用者。先通知离场，再激活入场。巡航目标 30 FPS，双上下文设备 DPR 上限 1，其余为 1.25。活动状态下移动端和平板上限 1.5，桌面上限 2。
 - [休眠与恢复](../src/scheduler/useCapsuleLifecycle.ts)在卸载前捕获高清 WebP，异步结果按代次验收，避免过期快照覆盖新画面。GPU 资源随卸载释放，重入后从初态重建，首帧就绪再淡出旧图。已访问的 2D 舱保留画布与缓冲，休眠时停止积分和动画循环。
 - 快速滚动时，新经过的舱优先显示由实际组件生成的本地 WebP，已挂载的非焦点 2D 舱保持最新一帧，仍在视口内的 GPU 舱继续渲染。滚动期间临时跳过墙内的背景模糊合成，保留半透明底色。指针可立即唤醒，快速滚动停止 135 ms 后恢复正常调度与磨砂效果。04 的 HTML 量表直接渲染，21 额外生成中英两套画面。
 - [守卫专项](../scripts/check-guard.mjs)逐次记录上下文创建，并用弱引用核实旧上下文是否仍有效。14 个 GPU 舱同屏时同时存活峰值为 **6**，其余 8 个显示快照。逐一悬停、进入实验舱、关闭恢复和移动视口中心的过程中，累计创建 149 个上下文，未超额。逐行停留核实 27 个舱都实际运行。
@@ -66,7 +87,7 @@
 ### 构建与分发
 
 - `npm run build:registry`、`npm run build`、严格 TypeScript 检查、`npm test` 和 Prettier 检查通过。27 个组件各有 3 组预设，共 81 组。两份 README 覆盖全部分类及源文件路径。
-- 1 份索引、27 份组件 JSON、[llms.txt](../public/llms.txt)、[llms-full.txt](../public/llms-full.txt)、29 份预编译脚本和 1 份 SHA-256 清单，共 **60** 份分发文件。Pages 生产包共 178 个文件，其中 `assets/` 含 59 个 JS 分包、2 份 CSS 和 54 张本地 WebP。
+- 1 份索引、27 份组件 JSON、[llms.txt](../public/llms.txt)、[llms-full.txt](../public/llms-full.txt)、29 份预编译脚本、1 份离线脚本清单、MCP 目录、压缩包及 SHA-256 校验文件，共 **63** 份分发文件。Pages 生产包共 183 个文件，其中 `assets/` 含 60 个 JS 分包、3 份 CSS 和 54 张本地 WebP。
 - [分发测试](../scripts/check-distribution.mjs)检查 TypeScript 语法树和动态导入。独立 TSX 只依赖 React 或 Three.js，无站点、调度器或其他舱的导入。27 份分发源码均通过独立严格编译，浏览器复制的真实源码与 JSON 完全一致。
 
 ### 浏览器与数值回归
@@ -74,13 +95,13 @@
 | 检查 | 本次观测 |
 |---|---|
 | [全站交互](../scripts/qa.mjs) | 1280 与 1440 像素宽度下逐一比对每个框体坐标和跨度。27 舱均测试双主题、鼠标、预设、滑块、源码和安装路径。9 个数据舱均验证错误 JSON、非法结构和有效注入。 |
-| [首次连续滚动](../scripts/check-scroll.mjs) | 1440×900 视口，首次从页顶到页底 3,685 像素再返回，每程 3.2 秒。下行 55.6 FPS，回程 55.9 FPS，P95 帧间隔均为 18.1 ms。 |
-| 全页往返压力 | 4 秒两次全页往返，225 帧，平均 56.1 FPS，P95 帧间隔 18.1 ms。两种滚动测试均记录完整的页面 requestAnimationFrame 时间间隔。 |
-| [恢复与布局](../scripts/check-recovery.mjs) | 20 轮开关实验舱，100 次 GPU 画面恢复，未发现快照与首帧间的空档。每 5 轮强制回收后，JS 堆使用量在 10.48～12.02 MiB 之间。320、360、390、768、1024、1280 像素六种宽度下核对中英铭牌。 |
+| [首次连续滚动](../scripts/check-scroll.mjs) | 1440×900 视口，首次从页顶到页底 3,685 像素再返回，每程 3.2 秒。下行 179.4 FPS，回程 179.7 FPS，P95 帧间隔均为 5.7 ms。 |
+| 全页往返压力 | 4 秒两次全页往返，716 帧，平均 179 FPS，P95 帧间隔 5.6 ms。两种滚动测试均记录完整的页面 requestAnimationFrame 时间间隔。 |
+| [恢复与布局](../scripts/check-recovery.mjs) | 20 轮开关实验舱，100 次 GPU 画面恢复，未发现快照与首帧间的空档。每 5 轮强制回收后，JS 堆使用量在 10.80～13.08 MiB 之间。320、360、390、768、1024、1280 像素六种宽度下核对中英铭牌。 |
 | [兼容性](../scripts/check-fallbacks.mjs) 与 [波动光学](../scripts/check-optics.mjs) | 03、05 共六组兼容路径。13、14 强制切换 RG16F、RGBA16F 和打包 RGBA8，验证可见像素和运动。13、14、15、19 分别检查双主题、输入、暂停和人为触发上下文丢失后的重建。 |
 | [运动学](../scripts/check-motion.mjs) | 验证鸟群空间哈希、294 块 Voronoi 碎片与 795 段共享边、丝绸约束及回弹、字形粒子的旋度场。 |
 | [护栏与步态](../scripts/check-embodied.mjs) | 348 条轨迹中截断 241 条，保留 107 条。52,200 个六足姿态、2,265 次落足、193,149 次连续支撑足坐标比较，最大滑移为 0。浏览器 0.2 倍速下观察到两组交替相位和全支撑过渡，另做 990 次支撑足比较，滑移仍为 0。 |
-| [空间仪器](../scripts/check-spatial.mjs) | 11 的标尺、快捷键和五层 JSON 通过。20 以本地振荡器构造音频流，覆盖实测 FFT、静音、拒绝、暂停与释放，未调用物理麦克风。22 的 1 次地面点击、2 次按钮投柱均被扫描检出，三次路径规划分别用时 0.7、0.6、0.6 ms，碰撞计数为 0。另测视角旋转、拉近及 JSON 门架。 |
+| [空间仪器](../scripts/check-spatial.mjs) | 11 的标尺、快捷键和五层 JSON 通过。20 以本地振荡器构造音频流，覆盖实测 FFT、静音、拒绝、暂停与释放，未调用物理麦克风。22 的 1 次地面点击、2 次按钮投柱均被扫描检出，三次路径规划分别用时 0.8、0.7、0.8 ms，碰撞计数为 0。另测视角旋转、拉近及 JSON 门架。 |
 
 测试未出现意外 WebGL 上下文丢失、页面异常、控制台报错或警告、失败 HTTP 响应或外部资源请求。主动释放与测试脚本主动模拟的丢失单独验收。这里未覆盖所有显卡、浏览器或长时间运行条件。
 
