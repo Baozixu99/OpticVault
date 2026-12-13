@@ -21,6 +21,13 @@ for (const dir of dirs) {
   const file = m.component + '.tsx'
   const content = (await readFile(join(path, file), 'utf8')).replaceAll('\r\n', '\n')
   const parsed = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const directive = parsed.statements[0]
+  assert(
+    ts.isExpressionStatement(directive) &&
+      ts.isStringLiteral(directive.expression) &&
+      directive.expression.text === 'use client',
+    file + ' needs a client directive',
+  )
   const packages = parsed.statements.filter(ts.isImportDeclaration).map((n) => n.moduleSpecifier.text)
   assert(
     packages.every((dep) => ['react', 'three'].includes(dep)),

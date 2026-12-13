@@ -30,7 +30,6 @@ function polygon(vertices: Point[]) {
   path.closePath()
   return path
 }
-const outline = polygon(girdle)
 
 // A Voronoi cell is the intersection of the gem and every nearer half-plane.
 // Interpolate on crossings to keep shared edges coincident.
@@ -129,7 +128,7 @@ function advance(s: Shard, dt: number, reversing: boolean, gain: number) {
   s.dy += s.vy * dt
   s.angle += s.spin * dt
 }
-function brilliant(c: CanvasRenderingContext2D, dark: boolean, hue: number) {
+function brilliant(c: CanvasRenderingContext2D, dark: boolean, hue: number, outline: Path2D) {
   const spectral = (a: number, l: number) =>
     'hsl(' + (hue + a) + ' 97% ' + clamp(l + (dark ? 5 : 0), 16, 99) + '%)'
   const cut = (a: Point, b: Point, d: Point, l: number, shift: number) => {
@@ -200,6 +199,8 @@ export default function VoronoiCrystalShatter(props: VoronoiCrystalShatterProps 
     wake.current()
   })
   useLayoutEffect(() => {
+    // Path2D is only available after the browser has mounted the canvas.
+    const outline = polygon(girdle)
     const canvas = element.current!
     const ctx = canvas.getContext('2d')!
     let w = 0,
@@ -265,7 +266,7 @@ export default function VoronoiCrystalShatter(props: VoronoiCrystalShatterProps 
         const c = texture.getContext('2d')!
         c.translate(px / 2, px / 2)
         c.scale(px / 2.08, px / 2.08)
-        brilliant(c, dark, hue)
+        brilliant(c, dark, hue, outline)
         cached = key
       }
       time += dt

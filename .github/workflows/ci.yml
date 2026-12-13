@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run build:registry
       - run: npm run check
+      - run: node scripts/check-ssr.mjs
       - run: npm run qa:mcp
       - run: node scripts/check-distribution.mjs --registry-only
       - run: npm run build

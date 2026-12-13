@@ -451,6 +451,12 @@ span.number:not(.token) {
   min-width: 0;
   overflow: hidden;
 }
+/* Some standalone canvases own both axes. The gallery always yields vertical
+   swipes to the page. The dedicated 11 slider is a separate control. */
+.card .surface,
+.card .surface canvas {
+  touch-action: pan-y pinch-zoom !important;
+}
 .surface canvas,
 .snapshot {
   display: block;

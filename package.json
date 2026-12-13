@@ -1,6 +1,6 @@
 {
   "name": "optic-vault",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "repository": "https://github.com/Baozixu99/OpticVault",
   "homepage": "https://github.com/Baozixu99/OpticVault",
   "type": "module",
@@ -16,6 +16,7 @@
     "build:og": "node scripts/build-og.mjs",
     "build:registry": "node scripts/build-registry.mjs && node scripts/build-standalone.mjs",
     "mcp": "node scripts/mcp-server.mjs",
+    "qa:ssr": "node scripts/check-ssr.mjs",
     "qa:mcp": "node scripts/check-mcp.mjs",
     "qa:systems": "node scripts/check-systems.mjs",
     "qa": "node scripts/qa.mjs",
