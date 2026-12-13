@@ -81,7 +81,9 @@ await run(async (page) => {
         document.querySelectorAll('.card[data-state=hibernated]').length === 27 &&
         document.querySelectorAll('.card[data-gpu=true] .snapshot[src^="data:"]').length >= 5 &&
         document.querySelector('.stage canvas') &&
-        window.retiring.every((context) => context.isContextLost()),
+        window.retiring.every(
+          (context) => context.isContextLost() && context.canvas.width === 1 && context.canvas.height === 1,
+        ),
     )
     await page.evaluate(() => {
       const stage = document.querySelector('.stage canvas')
@@ -89,7 +91,11 @@ await run(async (page) => {
       window.retiring = stage.getContext('webgl2') ? [stage.getContext('webgl2')] : []
     })
     await page.locator('dialog .close').click()
-    await page.waitForFunction(() => window.retiring.every((context) => context.isContextLost()))
+    await page.waitForFunction(() =>
+      window.retiring.every(
+        (context) => context.isContextLost() && context.canvas.width === 1 && context.canvas.height === 1,
+      ),
+    )
     await page.evaluate(() => delete window.retiring)
     await ready()
     const before = await signatures()

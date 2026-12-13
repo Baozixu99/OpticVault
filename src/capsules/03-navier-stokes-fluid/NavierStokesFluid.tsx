@@ -701,6 +701,7 @@ export default function NavierStokesFluid(props: NavierStokesFluidProps = {}) {
       wake.current = () => {}
       simulation?.dispose()
       if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
+      canvas.width = canvas.height = 1
       surface.remove()
       canvas.remove()
     }

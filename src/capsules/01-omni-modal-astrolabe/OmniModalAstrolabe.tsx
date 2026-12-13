@@ -804,6 +804,7 @@ export default function OmniModalAstrolabe(props: OmniModalAstrolabeProps = {}) 
       })
       renderer.dispose()
       context.getExtension('WEBGL_lose_context')?.loseContext()
+      canvas.width = canvas.height = 1
       canvas.remove()
     }
   }, [props.data])

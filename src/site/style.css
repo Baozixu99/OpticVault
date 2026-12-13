@@ -454,8 +454,16 @@ span.number:not(.token) {
 /* Some standalone canvases own both axes. The gallery always yields vertical
    swipes to the page. The dedicated 11 slider is a separate control. */
 .card .surface,
-.card .surface canvas {
+.card .surface canvas,
+.embed[data-touch='scroll'],
+.embed[data-touch='scroll'] canvas {
   touch-action: pan-y pinch-zoom !important;
+}
+.stage .surface,
+.stage .surface canvas,
+.embed[data-touch='capture'],
+.embed[data-touch='capture'] canvas {
+  touch-action: none !important;
 }
 .surface canvas,
 .snapshot {
@@ -676,6 +684,9 @@ h3 svg {
   color: var(--blue);
   width: 16px;
   height: 16px;
+}
+.drawer-toggle {
+  display: none;
 }
 aside h3:not(:first-child) {
   border-top: 1px solid var(--line);
@@ -953,6 +964,23 @@ pre {
   }
   nav button {
     flex: auto;
+  }
+  .drawer-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 38px;
+    color: var(--blue);
+    background: var(--tint);
+    border-radius: 10px;
+    padding-inline: 12px;
+    margin-bottom: 12px;
+  }
+  .drawer-toggle span {
+    margin-left: auto;
+    font-size: 18px;
+  }
+  .drawer-toggle[aria-expanded='false'] + #lab-settings {
+    display: none;
   }
   .workbench {
     height: auto;

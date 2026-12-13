@@ -8,8 +8,9 @@ import {
   type ReactNode,
 } from 'react'
 import type { RunState } from '../capsules/types'
+import { MAX_ACTIVE_WEBGL, useDeviceBudget } from './useDeviceBudget'
 
-export const MAX_ACTIVE_WEBGL = 6
+export { MAX_ACTIVE_WEBGL }
 export type Mode = RunState | 'hibernated'
 type Slot = {
   visible: boolean
@@ -24,6 +25,7 @@ type Slot = {
 // Within the wall prefer pointer focus, distance to the viewport centre,
 // then most recently used on a tie. Release before granting new leases.
 export class Pool {
+  limit = MAX_ACTIVE_WEBGL
   slots = new Map<Element, Slot>()
   observer?: IntersectionObserver
   paused = false
@@ -119,7 +121,7 @@ export class Pool {
     const candidates = [...this.slots].filter(
       ([el, s]) => !this.covered && s.visible && s.gpu && !awaiting(el, s),
     )
-    this.crowded = candidates.length > MAX_ACTIVE_WEBGL
+    this.crowded = candidates.length > this.limit
     if (this.crowded) {
       const distances = new Map<Slot, number>()
       for (const [el, slot] of candidates) {
@@ -131,7 +133,7 @@ export class Pool {
           Number(b.focus) - Number(a.focus) || distances.get(a)! - distances.get(b)! || b.used - a.used,
       )
     }
-    const chosen = new Set(candidates.slice(0, MAX_ACTIVE_WEBGL).map(([, s]) => s))
+    const chosen = new Set(candidates.slice(0, this.limit).map(([, s]) => s))
     const wake: Slot[] = []
     for (const [el, slot] of this.slots) {
       if (awaiting(el, slot)) continue
@@ -156,7 +158,7 @@ export class Pool {
     }
   }
 }
-const Context = createContext<Pool | null>(null)
+const Context = createContext<{ pool: Pool; limit: number } | null>(null)
 export function usePool() {
   const value = useContext(Context)
   if (!value) throw new Error('Missing ViewportScheduler')
@@ -180,12 +182,15 @@ export function ViewportScheduler({
   paused: boolean
   covered: boolean
 }) {
+  const limit = useDeviceBudget()
   const pool = useMemo(() => new Pool(), [])
+  const value = useMemo(() => ({ pool, limit }), [pool, limit])
   useLayoutEffect(() => {
+    pool.limit = limit
     pool.paused = paused
     pool.covered = covered
     pool.reconcile()
-  }, [pool, paused, covered])
+  }, [pool, paused, covered, limit])
   useLayoutEffect(() => pool.listen(), [pool])
-  return <Context.Provider value={pool}>{children}</Context.Provider>
+  return <Context.Provider value={value}>{children}</Context.Provider>
 }

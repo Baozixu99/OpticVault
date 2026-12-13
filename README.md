@@ -1,4 +1,4 @@
-# OpticVault 3.0
+# OpticVault 3.1
 
 [Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub](https://github.com/Baozixu99/OpticVault) · [简体中文](README.zh-CN.md)
 
@@ -36,9 +36,12 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-
 | `preset` | Use the zero-based index `0`, `1` or `2`. Omit it for component defaults. |
 | `p` | A Base64URL-encoded JSON object containing only changed controls. Valid values override a preset. Invalid payloads are ignored. |
 | `speed` | Playback rate of `0.2`, `0.5`, `1` (default) or `2`. |
+| `touch` | Embedded canvases capture gestures by default. Use `touch=scroll` to allow vertical swipes. |
 | `hud` | Set `0` to hide the OpticVault link in embeds. The default is `1`. |
 
 Use the `name` field from [the registry](public/r/index.json) as the ID. Exact preset matches use the short `preset` link. Other changes to numbers, colors, switches and selections use `p`. Links omit injected JSON and transient simulation state. Use **JSX** or an HTML export to keep applied data.
+
+Swipe vertically on gallery canvases to browse. Tap a title or arrow to open a lab. Use two fingers to zoom in labs and embeds with a zoom control (01, 08, 22, 24). On narrow screens the controls can be folded below the stage.
 
 ## Export a single offline HTML file
 
@@ -130,7 +133,7 @@ Built-in sample data is synthetic. Components report measured frame rates and sc
 ## Architecture
 
 - [Capsules](src/capsules) own their render loops, resources, controls and input handling. [The registry](src/capsules/index.ts) pairs each metadata module with a React.lazy runtime and a separate Vite `?raw` import. The lab and distribution script share [prop descriptions and JSX generation](src/capsules/integration.ts).
-- [The scheduler](src/scheduler) observes all frames and limits the wall to six live WebGL contexts. The lab is exclusive. Hover wins, then distance to the viewport centre, then recency of use. During a fast fling, incoming tiles can reuse local WebP frames while expensive mounts wait for scrolling to settle. Hover bypasses this delay. The active card and lab follow display refresh with DPR capped at 2. Ambient cards target 30 FPS and DPR ≤ 1.25. Offscreen or covered cards stop their loops. The scheduler captures a WebP before a GPU component unmounts and releases its context, then briefly overlays that image on remount. GPU simulations restart from procedural initial conditions. Dormant 2D canvases preserve their buffers. Global pause and background tab visibility freeze integration.
+- [The scheduler](src/scheduler) observes all frames and budgets up to two simultaneous WebGL contexts below 768 px or on devices reporting ≤4 GB, three from 768 to 1024 px, and six on wider fine-pointer devices. Wider coarse-pointer devices use two. The lab is exclusive. Hover wins, then distance to the viewport centre, then recency of use. During a fast fling, incoming tiles can reuse local WebP frames while expensive mounts wait for scrolling to settle. Hover bypasses this delay. The active card, lab and embed cap DPR at 1.5 on constrained devices and tablets, 2 on desktop. Ambient cards target 30 FPS, with DPR capped at 1 on the two-context tier and 1.25 otherwise. Offscreen or covered cards stop their loops. The scheduler captures a WebP before a GPU component unmounts and releases its context, then briefly overlays that image on remount. GPU simulations restart from procedural initial conditions. Dormant 2D canvases preserve their buffers. Global pause and background tab visibility freeze integration.
 - [The site](src/site) uses Tailwind CSS, Lucide and React, with a four-column dense grid from 1280 px, two columns on smaller screens and one on phones. A frame reports FPS and a scale metric at half-second intervals. The lab is isolated from the gallery budget.
 - **Light Optical** uses high-chroma alpha compositing, reflected highlights and subtractive ink on ice blue. **Dark Glow** uses additive highlights, neon edges and emissive fields. The lab can switch without changing the gallery. Standalone transparent instruments can inherit a custom surface through the CSS variable `--optic-surface`.
 
@@ -192,10 +195,13 @@ npm run preview
 
 ## Verification
 
-Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth, rollout clipping and tripod contacts. Install Chromium with `npx playwright install chromium` or set `CHROMIUM_PATH` to an existing executable. After building, run the browser suites below.
+Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth, rollout clipping and tripod contacts. Install Chromium with `npx playwright install chromium webkit` or set `CHROMIUM_PATH` to an existing executable. After building, run the browser suites below.
 
 ~~~sh
 npm test
+npm run qa:ssr
+npm run qa:mobile
+npm run qa:next
 npm run qa
 npm run qa:sharing
 npm run qa:guard
@@ -207,6 +213,8 @@ npm run qa:spatial
 npm run qa:mcp
 npm run qa:systems
 ~~~
+
+The Next.js test installs shadcn and framework dependencies in `.qa/next-gate` and needs network access. It checks 15 and 16 by default. Run `node scripts/check-next.mjs 14` for legacy React 18 compatibility. Playwright's WebKit check uses a mobile viewport. Physical iPhone memory and stability still require device testing.
 
 Set `CAPTURE=1` for screenshots and `QA_DIR` for the output directory (default `.qa-reports`). Capture `qa` and `qa:guard`, then run `npm run qa:systems` for the two systems views, interaction checks, URL restoration, offline downloads and MCP calls. Use `npm run build:screenshots` to refresh the eleven documentation WebPs. After visual changes, run `npm run build:previews` and rebuild for fast-scroll and cold-start WebPs. See [Contributing](CONTRIBUTING.md).
 

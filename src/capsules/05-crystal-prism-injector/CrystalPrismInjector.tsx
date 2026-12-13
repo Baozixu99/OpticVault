@@ -969,6 +969,7 @@ export default function CrystalPrismInjector(props: CrystalPrismInjectorProps = 
       })
       renderer.dispose()
       context.getExtension('WEBGL_lose_context')?.loseContext()
+      canvas.width = canvas.height = 1
       canvas.remove()
     }
   }, [props.data])

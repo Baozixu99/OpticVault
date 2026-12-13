@@ -8,6 +8,7 @@ import { propsTable, usage } from '../src/capsules/integration.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const base = join(root, 'src', 'capsules')
+const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const out = join(root, 'public')
 const registry = join(out, 'r')
 const repository = 'https://github.com/Baozixu99/OpticVault'
@@ -91,7 +92,7 @@ const compact = [
   '',
 ]
 const full = [
-  '# OpticVault 3.0 integration manual',
+  '# OpticVault ' + version + ' integration manual',
   '[GitHub repository](' + repository + ')',
   'In the lab, copy a configured link or iframe, or export a self-contained offline HTML file. Links keep control values and playback speed. Only the downloaded file includes applied data. System timings are simulated.',
   'Each registry item contains a single default-exported React 19 client component. The TypeScript source imports React and, for Three.js instruments, three. It has no dependency on the gallery, scheduler, stylesheets or remote assets. All props are optional. Provide a sized parent, e.g. <div style={{height: 420}}>...</div>.',

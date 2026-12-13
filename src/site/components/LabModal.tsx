@@ -21,6 +21,8 @@ import { useUI } from '../i18n'
 import { CopyButton, ThemeSwitch, Overlay } from './Controls'
 import { siteBase, syncLabRoute } from '../routes'
 import { buildLink } from '../../parameters'
+import { usePinch } from '../usePinch'
+import { useDeviceBudget, pixelRatio } from '../../scheduler/useDeviceBudget'
 import { Delivery } from './Delivery'
 
 function Editor({
@@ -90,6 +92,7 @@ const Panel = memo(function Panel({
   fire: () => void
 }) {
   const { t, lang } = useUI()
+  const [collapsed, fold] = useState(false)
   const [draft, edit] = useState(JSON.stringify(item.data, null, 2))
   const [message, report] = useState<'invalidJSON' | 'invalid' | 'applied'>()
   const base = defaults(item)
@@ -110,71 +113,83 @@ const Panel = memo(function Panel({
   }
   return (
     <aside>
-      <h3>
-        <SlidersHorizontal />
-        {t.presets}
-      </h3>
-      <div className="presets flex flex-wrap gap-1.5">
-        {item.presets.map((p, i) => {
-          const values = { ...base, ...p.params }
-          return (
-            <button
-              key={i}
-              aria-pressed={Object.keys(values).every((k) => values[k] === params[k])}
-              onClick={() => update(values)}
-            >
-              {p.name[lang]}
-            </button>
-          )
-        })}
-      </div>
-      {item.action && (
-        <button className="primary fire" onClick={fire}>
-          <Zap size={16} />
-          {item.action[lang]}
-        </button>
-      )}
-      <h3>
-        <Gauge />
+      <button
+        className="drawer-toggle"
+        aria-expanded={!collapsed}
+        aria-controls="lab-settings"
+        onClick={() => fold(!collapsed)}
+      >
+        <SlidersHorizontal size={15} />
         {t.parameters}
-      </h3>
-      {Object.entries(item.controls).map(([name, c]) => (
-        <Editor
-          key={name}
-          name={name}
-          control={c}
-          value={params[name]}
-          set={(v) => update({ ...params, [name]: v })}
-        />
-      ))}
-      {item.data && (
-        <>
-          <h3>
-            <Braces />
-            {t.data}
-          </h3>
-          <textarea
-            aria-label="JSON"
-            spellCheck={false}
-            value={draft}
-            onChange={(e) => {
-              edit(e.target.value)
-              report(undefined)
-            }}
+        <span>{collapsed ? '+' : '−'}</span>
+      </button>
+      <div id="lab-settings">
+        <h3>
+          <SlidersHorizontal />
+          {t.presets}
+        </h3>
+        <div className="presets flex flex-wrap gap-1.5">
+          {item.presets.map((p, i) => {
+            const values = { ...base, ...p.params }
+            return (
+              <button
+                key={i}
+                aria-pressed={Object.keys(values).every((k) => values[k] === params[k])}
+                onClick={() => update(values)}
+              >
+                {p.name[lang]}
+              </button>
+            )
+          })}
+        </div>
+        {item.action && (
+          <button className="primary fire" onClick={fire}>
+            <Zap size={16} />
+            {item.action[lang]}
+          </button>
+        )}
+        <h3>
+          <Gauge />
+          {t.parameters}
+        </h3>
+        {Object.entries(item.controls).map(([name, c]) => (
+          <Editor
+            key={name}
+            name={name}
+            control={c}
+            value={params[name]}
+            set={(v) => update({ ...params, [name]: v })}
           />
-          <div className="flex items-center justify-between gap-2">
-            <button className="apply" onClick={parse}>
-              <Check size={15} />
-              {t.apply}
-            </button>
-            <span role="status" className={message === 'applied' ? 'success' : 'error'}>
-              {message ? t[message] : ''}
-            </span>
-          </div>
-        </>
-      )}
-      <h3>{t.principle}</h3>
-      <p>{item.principle[lang]}</p>
+        ))}
+        {item.data && (
+          <>
+            <h3>
+              <Braces />
+              {t.data}
+            </h3>
+            <textarea
+              aria-label="JSON"
+              spellCheck={false}
+              value={draft}
+              onChange={(e) => {
+                edit(e.target.value)
+                report(undefined)
+              }}
+            />
+            <div className="flex items-center justify-between gap-2">
+              <button className="apply" onClick={parse}>
+                <Check size={15} />
+                {t.apply}
+              </button>
+              <span role="status" className={message === 'applied' ? 'success' : 'error'}>
+                {message ? t[message] : ''}
+              </span>
+            </div>
+          </>
+        )}
+        <h3>{t.principle}</h3>
+        <p>{item.principle[lang]}</p>
+      </div>
     </aside>
   )
 })
@@ -186,6 +201,8 @@ function Lab({ item, hidden, initialParams, initialSpeed = 1 }: LabProps) {
   const [speed, setSpeed] = useState(initialSpeed)
   const [paused, pause] = useState(false)
   const [params, update] = useState(() => initialParams ?? defaults(item))
+  const limit = useDeviceBudget()
+  const pinch = usePinch(item.controls.zoom, Number(params.zoom), (zoom) => update((p) => ({ ...p, zoom })))
   const link = buildLink(siteBase, 'capsule', item, local, lang, params, speed)
   useEffect(() => {
     // Avoid excessive History writes while dragging a continuous control.
@@ -275,7 +292,7 @@ function Lab({ item, hidden, initialParams, initialSpeed = 1 }: LabProps) {
               {full ? <Minimize size={16} /> : <Maximize size={16} />}
             </button>
           </div>
-          <div className="surface">
+          <div className="surface" {...pinch}>
             {exclusive ? (
               <EngineBoundary>
                 <Component
@@ -284,7 +301,7 @@ function Lab({ item, hidden, initialParams, initialSpeed = 1 }: LabProps) {
                   lang={lang}
                   runState={hidden || paused ? 'paused' : 'active'}
                   timeScale={speed}
-                  maxDpr={Math.min(2, window.devicePixelRatio)}
+                  maxDpr={pixelRatio(limit, true)}
                   onTelemetry={report}
                   {...injected}
                 />

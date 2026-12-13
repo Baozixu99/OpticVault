@@ -1,4 +1,4 @@
-# OpticVault 3.0 integration manual
+# OpticVault 3.1.0 integration manual
 
 [GitHub repository](https://github.com/Baozixu99/OpticVault)
 

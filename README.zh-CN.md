@@ -1,4 +1,4 @@
-# OpticVault 3.0
+# OpticVault 3.1
 
 [在线预览 Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub 源码仓库](https://github.com/Baozixu99/OpticVault) · [English](README.md)
 
@@ -36,9 +36,12 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-
 | `preset` | 从零开始编号，`0`、`1`、`2` 分别对应三组预设。省略时使用组件默认参数。 |
 | `p` | 用 Base64URL 编码的 JSON 对象，只包含偏离默认值的控件。合法值覆盖预设，无效内容会被忽略。 |
 | `speed` | 播放倍率可选 `0.2`、`0.5`、`1`（默认）或 `2`。 |
+| `touch` | 嵌入页默认由画布接管手势。设为 `scroll` 可放行纵向滑动。 |
 | `hud` | 仅用于嵌入页。默认 `1` 显示右下角 OpticVault 链接，`0` 隐藏链接。 |
 
 ID 取自[注册表](public/r/index.json)的 `name`。参数与预设完全匹配时会使用短参数 `preset`，自行修改的数值、颜色、开关和选项会编码进 `p`。分享链接不包含注入的 JSON 或仿真过程。要保留已应用的数据，可复制「用法 JSX」或导出 HTML。
+
+首页画布允许上下滑动浏览。点标题或箭头打开实验舱，窄屏下可折叠舞台下方的参数面板。01、08、22、24 号实验舱和嵌入页支持双指缩放。
 
 ## 导出离线单文件 HTML
 
@@ -130,7 +133,7 @@ export function MotionStudy() {
 ## 架构与调度
 
 - [组件层](src/capsules)维护渲染、输入和资源生命周期。[注册表](src/capsules/index.ts)按目录配对元数据、React.lazy 运行模块和独立的 Vite `?raw` 源码。实验舱与分发脚本共用 [Props 表及 JSX 生成器](src/capsules/integration.ts)。
-- [视口调度](src/scheduler)通过单个观察器分配最多六个 WebGL 上下文。实验舱独占，首页按悬停、视口中心距离、最近使用顺序分配。快速滚动时，经过的新卡片先显示本地 WebP 画面，滚动趋稳后再加载，悬停可立即唤醒。活跃状态按显示器刷新率运行，DPR 上限为 2。可见巡航目标为 30 FPS，DPR 上限为 1.25。离屏或被实验舱遮挡时停止循环，2D 保留缓冲，GPU 先捕获 WebP 快照再卸载释放上下文。恢复时先显示快照，仿真从程序化初态重建。全局暂停或切到后台会冻结时间积分。
+- [视口调度](src/scheduler)通过单个观察器分配 WebGL 上下文。视口小于 768 像素或报告内存不超过 4 GB 时最多 2 个，768～1024 像素最多 3 个，更宽时粗指针设备最多 2 个，其他设备最多 6 个。实验舱独占，首页按悬停、视口中心距离、最近使用顺序分配。快速滚动时，经过的新卡片先显示本地 WebP 画面，滚动趋稳后再加载，悬停可立即唤醒。活跃卡片、实验舱和嵌入页在受限设备和平板上将 DPR 限制为 1.5，桌面上限为 2。巡航目标为 30 FPS，双上下文档的 DPR 上限为 1，其余为 1.25。离屏或被实验舱遮挡时停止循环，2D 保留缓冲，GPU 先捕获 WebP 快照再卸载释放上下文。恢复时先显示快照，仿真从程序化初态重建。全局暂停或切到后台会冻结时间积分。
 - [展示站](src/site)使用 Tailwind CSS、Lucide 和 React。桌面宽度达到 1280 像素时按四列密排，小屏切为两列或一列。遥测以半秒为间隔报告 FPS 和规模。实验舱独立控制舞台。
 - **Light Optical** 在冰蓝底上采用标准透明混合、宝石色、镜面高光和彩墨吸收。**Dark Glow** 使用自发光、加色高光和霓虹轮廓。带透明底的独立仪器可通过 CSS 变量 `--optic-surface` 调整背景。
 
@@ -192,10 +195,13 @@ npm run preview
 
 ## 验证
 
-数值回归覆盖曲柄、机械链、流场、鸟群、碎裂拓扑、织物、轨迹截断和六足落点。用 `npx playwright install chromium` 安装浏览器，或通过 `CHROMIUM_PATH` 指向本地 Chromium。生产构建完成后依次运行下列命令。
+数值回归覆盖曲柄、机械链、流场、鸟群、碎裂拓扑、织物、轨迹截断和六足落点。用 `npx playwright install chromium webkit` 安装浏览器，或通过 `CHROMIUM_PATH` 指向本地 Chromium。生产构建完成后依次运行下列命令。
 
 ~~~sh
 npm test
+npm run qa:ssr
+npm run qa:mobile
+npm run qa:next
 npm run qa
 npm run qa:sharing
 npm run qa:guard
@@ -207,6 +213,8 @@ npm run qa:spatial
 npm run qa:mcp
 npm run qa:systems
 ~~~
+
+Next.js 专项会联网在 `.qa/next-gate` 下安装独立的 shadcn 和框架依赖，默认验证 15、16 两版。执行 `node scripts/check-next.mjs 14` 可检查 React 18 旧项目的兼容性。移动专项使用 Playwright 模拟设备，iPhone 上的内存占用和长期稳定性需另做真机测试。
 
 设置 `CAPTURE=1` 可保存截图，`QA_DIR` 默认为 `.qa-reports`。采集 `qa` 和 `qa:guard` 后运行 `npm run qa:systems`，生成系统专区两张实测图，并验证交互、链接还原、离线下载和 MCP 调用。执行 `npm run build:screenshots` 可刷新 11 张文档 WebP。如修改了画面，可运行 `npm run build:previews` 刷新滚动与冷启动快照，再次执行 `npm run build`。详见[贡献指南](CONTRIBUTING.md)。
 

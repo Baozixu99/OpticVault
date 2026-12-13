@@ -518,6 +518,7 @@ export default function FftAcousticTerrain(props: FftAcousticTerrainProps = {}) 
 
       renderer.dispose()
       if (!context.isContextLost()) context.getExtension('WEBGL_lose_context')?.loseContext()
+      canvas.width = canvas.height = 1
       host.replaceChildren()
     }
   }, [])

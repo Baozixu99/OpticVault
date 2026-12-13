@@ -1,5 +1,6 @@
 import { useCallback, useState, useRef, useLayoutEffect } from 'react'
 import type { Theme } from '../capsules/types'
+import { pixelRatio } from './useDeviceBudget'
 import { usePool, type Mode } from './ViewportScheduler'
 // Capture the frame before WebGL teardown. Keep the synchronous encoder small
 // and replace the preview with the full-size WebP once it finishes encoding.
@@ -32,14 +33,14 @@ function capture(canvas: HTMLCanvasElement, hasPoster: boolean, publish: (url: s
   )
 }
 export function useCapsuleLifecycle(gpu: boolean, theme: Theme) {
-  const pool = usePool()
+  const { pool, limit } = usePool()
   const surface = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLElement>(null)
   const [state, setState] = useState<Mode>('hibernated')
   // Retain the last 2D bitmap and simulation buffers while asleep. Re-encoding
   // CPU canvases at the scroll boundary would unnecessarily block the main thread.
   const [visited, setVisited] = useState(false)
-  const [cap, setCap] = useState(1.25)
+  const [highResolution, setHighResolution] = useState(false)
   const generation = useRef(0)
   const [snapshot, setSnapshot] = useState('')
   const currentTheme = useRef(theme)
@@ -83,7 +84,7 @@ export function useCapsuleLifecycle(gpu: boolean, theme: Theme) {
             } // A foreign texture must not block teardown.
           }
         }
-        if (next === 'active' || next === 'ambient') setCap(next === 'active' ? 2 : 1.25)
+        if (next === 'active' || next === 'ambient') setHighResolution(next === 'active')
         setState(next)
       }),
     [pool, gpu],
@@ -91,7 +92,7 @@ export function useCapsuleLifecycle(gpu: boolean, theme: Theme) {
   const focus = (value: boolean) => {
     if (frame.current) pool.focus(frame.current, value)
   }
-  const maxDpr = Math.min(window.devicePixelRatio || 1, cap)
+  const maxDpr = pixelRatio(limit, highResolution)
   return {
     frame,
     surface,

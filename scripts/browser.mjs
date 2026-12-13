@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 // An explicit executable lets CI reuse a preinstalled local Chromium.
-function executable() {
+export function executable() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH
   if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) return
   const root = join(process.env.LOCALAPPDATA, 'ms-playwright')

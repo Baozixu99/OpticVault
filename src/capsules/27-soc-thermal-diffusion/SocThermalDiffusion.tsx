@@ -902,6 +902,7 @@ export default function SocThermalDiffusion(props: SocThermalDiffusionProps = {}
       canvas.removeEventListener('webglcontextrestored', restored)
       release()
       if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
+      canvas.width = canvas.height = 1
       target.remove()
     }
   }, [])
