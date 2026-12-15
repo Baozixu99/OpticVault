@@ -38,7 +38,7 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-
 | `p` | 用 Base64URL 编码的 JSON 对象，只包含偏离默认值的控件。合法值覆盖预设，无效内容会被忽略。 |
 | `speed` | 播放倍率可选 `0.2`、`0.5`、`1`（默认）或 `2`。 |
 | `touch` | 嵌入页默认由画布接管手势。设为 `scroll` 可放行纵向滑动。 |
-| `hud` | 仅用于嵌入页。默认 `1` 显示右下角 OpticVault 链接，`0` 隐藏链接。 |
+| `hud` | 默认为 `1`。单独打开丝绸演示时，按钮通往特效库。iframe 内保留指向当前实验舱的角标。设为 `0` 可隐藏入口和相关提示。 |
 
 ID 取自[注册表](public/r/index.json)的 `name`。参数与预设完全匹配时会使用短参数 `preset`，自行修改的数值、颜色、开关和选项会编码进 `p`。分享链接不包含注入的 JSON 或仿真过程。要保留已应用的数据，可复制「用法 JSX」或导出 HTML。
 

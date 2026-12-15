@@ -38,7 +38,7 @@ npx shadcn@latest add https://baozixu99.github.io/OpticVault/r/cross-domain-ipc-
 | `p` | A Base64URL-encoded JSON object containing only changed controls. Valid values override a preset. Invalid payloads are ignored. |
 | `speed` | Playback rate of `0.2`, `0.5`, `1` (default) or `2`. |
 | `touch` | Embedded canvases capture gestures by default. Use `touch=scroll` to allow vertical swipes. |
-| `hud` | Set `0` to hide the OpticVault link in embeds. The default is `1`. |
+| `hud` | Defaults to `1`. Standalone silk demos link to the gallery. Iframes keep the compact link to the current experiment. Set `0` to hide both the link and any hints. |
 
 Use the `name` field from [the registry](public/r/index.json) as the ID. Exact preset matches use the short `preset` link. Other changes to numbers, colors, switches and selections use `p`. Links omit injected JSON and transient simulation state. Use **JSX** or an HTML export to keep applied data.
 
