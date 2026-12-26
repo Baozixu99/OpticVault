@@ -78,7 +78,7 @@ await run(async (page) => {
       .click()
     await page.waitForFunction(
       () =>
-        document.querySelectorAll('.card[data-state=hibernated]').length === 27 &&
+        document.querySelectorAll('.card[data-state=hibernated]').length === 33 &&
         document.querySelectorAll('.card[data-gpu=true] .snapshot[src^="data:"]').length >= 5 &&
         document.querySelector('.stage canvas') &&
         window.retiring.every(
@@ -178,5 +178,5 @@ await run(async (page) => {
       assert.deepEqual(overflow, [], lang + ' at ' + width + ' px: ' + overflow.join(', '))
     }
   }
-  console.log('All 27 frames fit in both languages at six viewport widths.')
+  console.log('All 33 frames fit in both languages at six viewport widths.')
 })

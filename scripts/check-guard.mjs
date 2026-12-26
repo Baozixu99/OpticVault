@@ -44,19 +44,19 @@ await run(async (page) => {
   const first = await resources()
   assert(
     !first.some((r) =>
-      /UavLidar|Hexapod|BoidsSwarm|Turing|FftAcoustic|ScrollLayer|ThinFilm|CrossDomainIpc|MixedCriticality|TwoStageMmu|SocThermal/.test(
+      /UavLidar|Hexapod|BoidsSwarm|Turing|FftAcoustic|ScrollLayer|ThinFilm|CrossDomainIpc|MixedCriticality|TwoStageMmu|SocThermal|DendriticFrost|CoalescingRain|AvalancheSnow|AerodynamicAutumn|SakuraHanaikada|DielectricLightning/.test(
         r,
       ),
     ),
     'offscreen modules loaded eagerly',
   )
-  assert.equal(await page.locator('.status [aria-live]').innerText(), '27 个引擎运行中')
+  assert.equal(await page.locator('.status [aria-live]').innerText(), '33 个引擎运行中')
   assert.equal(
     await page.locator('.repo-link').getAttribute('href'),
     'https://github.com/Baozixu99/OpticVault',
   )
   await page.locator('.actions>button').nth(2).click()
-  assert.equal(await page.locator('.status [aria-live]').innerText(), '27 Engines Active')
+  assert.equal(await page.locator('.status [aria-live]').innerText(), '33 Engines Active')
   await page.locator('.actions>button').nth(2).click()
   const wallBottom = await page
     .locator('.wall')
@@ -82,7 +82,7 @@ await run(async (page) => {
     })
   }
   const all = await priority()
-  assert.deepEqual(all, { live: 6, sleeping: 8, order: true })
+  assert.deepEqual(all, { live: 6, sleeping: 10, order: true })
   const cards = page.locator('.card[data-gpu=true]')
   await page.waitForFunction(() =>
     [...document.querySelectorAll('.card[data-gpu=true][data-state=hibernated]')].every((e) => {
@@ -120,7 +120,7 @@ await run(async (page) => {
     await page.locator('.stage canvas').waitFor()
     await page.waitForFunction(
       () =>
-        window.activeGPU() === 1 && document.querySelectorAll('.card[data-state=hibernated]').length === 27,
+        window.activeGPU() === 1 && document.querySelectorAll('.card[data-state=hibernated]').length === 33,
     )
     await page.locator('.close').click()
     await page.mouse.move(2, 2)
@@ -145,11 +145,11 @@ await run(async (page) => {
   await page.mouse.move(1, 1)
   await page.evaluate(() => scrollTo(0, 0))
   const visited = new Set()
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 16; i++) {
     await page.evaluate((i) => {
       const wall = document.querySelector('.wall')
       const gap = parseFloat(getComputedStyle(wall).rowGap)
-      scrollTo(0, wall.offsetTop + (i * (wall.offsetHeight + gap)) / 13 - 90)
+      scrollTo(0, wall.offsetTop + (i * (wall.offsetHeight + gap)) / 16 - 90)
     }, i)
     await page.waitForTimeout(430)
     const results = await page.evaluate(() =>
@@ -160,7 +160,7 @@ await run(async (page) => {
     )
     for (const id of results) visited.add(id)
   }
-  assert.equal(visited.size, 27)
+  assert.equal(visited.size, 33)
   await page.setViewportSize({ width: 1440, height: 2100 })
   const stack = page.locator('[data-id=scroll-layer-exploder]')
   await stack.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 40))

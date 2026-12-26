@@ -107,7 +107,9 @@ export const Card = memo(function Card({ item, open }: { item: Entry; open: (ite
         {big && (
           <span className="interact flex items-center gap-1.5">
             <Move3D size={14} />
-            {item.controls.progress ? (
+            {item.id === 'avalanche-snow-accumulation' ? (
+              t.sweepSnow
+            ) : item.controls.progress ? (
               t.scrub
             ) : (
               <>

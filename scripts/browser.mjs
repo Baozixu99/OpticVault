@@ -65,7 +65,7 @@ export async function matrix(page) {
     const grid = wall.getBoundingClientRect()
     const gap = parseFloat(getComputedStyle(wall).gap)
     const w = (grid.width + gap) / 4,
-      h = (grid.height + gap) / 13
+      h = (grid.height + gap) / 16
     return [...wall.children].map((el) => {
       const r = el.getBoundingClientRect()
       return [(r.x - grid.x) / w, (r.y - grid.y) / h, (r.width + gap) / w, (r.height + gap) / h]
@@ -99,10 +99,16 @@ export async function matrix(page) {
     [2, 11, 2, 1],
     [2, 12, 1, 1],
     [3, 12, 1, 1],
+    [0, 13, 2, 1],
+    [2, 13, 2, 2],
+    [0, 14, 1, 1],
+    [1, 14, 1, 1],
+    [0, 15, 2, 1],
+    [2, 15, 2, 1],
   ]
-  assert.equal(cells.length, 27)
+  assert.equal(cells.length, 33)
   cells.forEach((rect, i) =>
     rect.forEach((v, j) => assert.ok(Math.abs(v - expected[i][j]) < 0.001, JSON.stringify(cells))),
   )
-  console.log('4 × 13 matrix verified at ' + page.viewportSize().width + ' px, 52 cells, 0 holes')
+  console.log('4 × 16 matrix verified at ' + page.viewportSize().width + ' px, 64 cells, 0 holes')
 }

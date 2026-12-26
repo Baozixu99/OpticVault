@@ -42,3 +42,9 @@ For local MCP access run npm run build:registry, then node scripts/mcp-server.mj
 - [MixedCriticalityScheduler](https://baozixu99.github.io/OpticVault/r/mixed-criticality-scheduler.json): Canvas 2D · Flood burst queues and watch adaptive arbitration protect periodic control traffic.
 - [TwoStageMmuWalker](https://baozixu99.github.io/OpticVault/r/two-stage-mmu-walker.json): Canvas 2D · Compare local and random access through the TLB, two radix trees and four coherent caches.
 - [SocThermalDiffusion](https://baozixu99.github.io/OpticVault/r/soc-thermal-diffusion.json): WebGL2 · Follow hot spots across a heterogeneous die as the clock slows to protect the silicon.
+- [CoalescingRaindropBokeh](https://baozixu99.github.io/OpticVault/r/coalescing-raindrop-bokeh.json): WebGL2 · Condensation beads break free, merge and invert the moving lights beyond the glass.
+- [AvalancheSnowAccumulation](https://baozixu99.github.io/OpticVault/r/avalanche-snow-accumulation.json): Canvas 2D · Turbulent snow settles on three shelves, then cascades into lower drifts.
+- [DendriticFrostBreath](https://baozixu99.github.io/OpticVault/r/dendritic-frost-breath.json): WebGL2 · Trace a warm path through ice and watch dendrites reclaim it.
+- [DielectricLightningStorm](https://baozixu99.github.io/OpticVault/r/dielectric-lightning-storm.json): Canvas 2D · Follow branching leaders and a return stroke reflected in the lake.
+- [AerodynamicAutumnVortex](https://baozixu99.github.io/OpticVault/r/aerodynamic-autumn-vortex.json): Canvas 2D · Ginkgo and maple leaves flutter and tumble into a carpet that a passing vortex lifts again.
+- [SakuraHanaikadaStream](https://baozixu99.github.io/OpticVault/r/sakura-hanaikada-stream.json): Canvas 2D · Blossoms land on a stream and gather in the wakes of smooth stones.

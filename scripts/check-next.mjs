@@ -18,7 +18,7 @@ for (const major of requested)
 const work = fileURLToPath(new URL('../.qa/next-gate/', import.meta.url))
 const read = (name) => readFile(new URL('../public/r/' + name + '.json', import.meta.url), 'utf8')
 const { items } = JSON.parse(await read('index'))
-assert.equal(items.length, 27)
+assert.equal(items.length, 33)
 const records = new Map()
 for (const { name } of items) records.set('/r/' + name + '.json', await read(name))
 

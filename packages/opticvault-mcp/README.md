@@ -1,17 +1,32 @@
 # OpticVault MCP
 
-Use 27 React simulations from an MCP client. This stdio server ships the complete TSX files, bilingual control definitions, presets and examples. Node.js 22 or newer is required. The installed CLI has no runtime dependencies and reads the bundled catalog offline by default.
+Use 33 React simulations from an MCP client. This stdio server ships the complete TSX files, bilingual control definitions, presets and examples. Node.js 22 or newer is required. The installed CLI has no runtime dependencies and reads the bundled catalog offline by default.
 
-## Connect with a release archive
+## Connect with npm
 
-Download a trusted `opticvault-mcp-1.0.0.tgz` or build it in the source checkout following the instructions below. Point the client at the archive using an absolute path. npm unpacks the local archive into its cache.
+Add this server to your MCP client. The first launch downloads the pinned package from npm. No repository checkout is required.
 
 ```json
 {
   "mcpServers": {
     "opticvault": {
       "command": "npx",
-      "args": ["--offline", "--yes", "--package=/absolute/path/to/opticvault-mcp-1.0.0.tgz", "opticvault-mcp"]
+      "args": ["--yes", "opticvault-mcp@1.1.0"]
+    }
+  }
+}
+```
+
+## Connect with a release archive
+
+Download a trusted `opticvault-mcp-1.1.0.tgz` or build it in the source checkout following the instructions below. Point the client at the archive using an absolute path. npm unpacks the local archive into its cache.
+
+```json
+{
+  "mcpServers": {
+    "opticvault": {
+      "command": "npx",
+      "args": ["--offline", "--yes", "--package=/absolute/path/to/opticvault-mcp-1.1.0.tgz", "opticvault-mcp"]
     }
   }
 }
@@ -20,7 +35,7 @@ Download a trusted `opticvault-mcp-1.0.0.tgz` or build it in the source checkout
 To install once and launch with Node directly, run this in a dedicated directory.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund /absolute/path/to/opticvault-mcp-1.0.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund /absolute/path/to/opticvault-mcp-1.1.0.tgz
 ```
 
 In the MCP client settings, replace the example path with the absolute path inside that directory. The process accepts one JSON-RPC message per line. Startup diagnostics go to stderr.
@@ -68,4 +83,4 @@ npm run build:registry
 npm run qa:mcp-package
 ```
 
-The package test builds `.qa-reports/opticvault-mcp-1.0.0.tgz`, installs it offline into a temporary project, tests each tool and checks remote and local catalog handling. Building an archive does not publish it.
+The package test builds `.qa-reports/opticvault-mcp-1.1.0.tgz`, installs it offline into a temporary project, tests each tool and checks remote and local catalog handling. Building an archive does not publish it.

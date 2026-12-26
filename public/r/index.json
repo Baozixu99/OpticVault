@@ -489,6 +489,108 @@
       "categories": [
         "field"
       ]
+    },
+    {
+      "name": "coalescing-raindrop-bokeh",
+      "type": "registry:component",
+      "title": "Rain on Glass",
+      "description": "Condensation beads break free, merge and invert the moving lights beyond the glass.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/CoalescingRaindropBokeh.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "avalanche-snow-accumulation",
+      "type": "registry:component",
+      "title": "Snowdrift Lab",
+      "description": "Turbulent snow settles on three shelves, then cascades into lower drifts.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/AvalancheSnowAccumulation.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
+    },
+    {
+      "name": "dendritic-frost-breath",
+      "type": "registry:component",
+      "title": "Frost Ferns",
+      "description": "Trace a warm path through ice and watch dendrites reclaim it.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/DendriticFrostBreath.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "optics"
+      ]
+    },
+    {
+      "name": "dielectric-lightning-storm",
+      "type": "registry:component",
+      "title": "Storm Leader",
+      "description": "Follow branching leaders and a return stroke reflected in the lake.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/DielectricLightningStorm.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "field"
+      ]
+    },
+    {
+      "name": "aerodynamic-autumn-vortex",
+      "type": "registry:component",
+      "title": "Autumn Vortex",
+      "description": "Ginkgo and maple leaves flutter and tumble into a carpet that a passing vortex lifts again.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/AerodynamicAutumnVortex.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "physics"
+      ]
+    },
+    {
+      "name": "sakura-hanaikada-stream",
+      "type": "registry:component",
+      "title": "Petal Rafts",
+      "description": "Blossoms land on a stream and gather in the wakes of smooth stones.",
+      "dependencies": [],
+      "devDependencies": [],
+      "files": [
+        {
+          "path": "components/optic-vault/SakuraHanaikadaStream.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "categories": [
+        "transition"
+      ]
     }
   ]
 }

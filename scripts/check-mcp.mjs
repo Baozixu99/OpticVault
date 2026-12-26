@@ -107,7 +107,7 @@ export async function checkMcp(options = {}) {
       assert(tool.description && tool.annotations.readOnlyHint)
     }
     const { count, capsules } = await call('list_capsules')
-    assert.equal(count, 27)
+    assert.equal(count, 33)
     assert.deepEqual(
       capsules.map((c) => c.id),
       index.items.map((i) => i.name),

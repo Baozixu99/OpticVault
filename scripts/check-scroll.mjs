@@ -54,15 +54,30 @@ await run(async (page) => {
     assert.equal(result.from, down ? 0 : result.limit)
     assert.equal(result.to, down ? result.limit : 0)
     if (down) {
-      await ready('uav-lidar-esdf-planner')
-      await ready('cross-domain-ipc-ring')
-      await ready('soc-thermal-diffusion')
-      for (const id of ['mixed-criticality-scheduler', 'two-stage-mmu-walker'])
-        await page.locator('[data-id="' + id + '"]:not([data-state=hibernated]) canvas').waitFor()
+      await ready('sakura-hanaikada-stream')
+      await ready('aerodynamic-autumn-vortex')
+      await ready('dendritic-frost-breath')
+      await ready('dielectric-lightning-storm')
     } else await ready('omni-modal-astrolabe')
     await page.waitForTimeout(900)
     runs.push(result)
     console.log(down ? 'First descent' : 'Return', result)
+  }
+  // Verify intermediate rows separately so these visits do not change either timed scroll.
+  for (const id of [
+    'uav-lidar-esdf-planner',
+    'cross-domain-ipc-ring',
+    'soc-thermal-diffusion',
+    'mixed-criticality-scheduler',
+    'two-stage-mmu-walker',
+    'coalescing-raindrop-bokeh',
+    'avalanche-snow-accumulation',
+  ]) {
+    await page.locator('[data-id="' + id + '"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    // These two legacy Canvas scenes do not emit the GPU-ready callback.
+    if (id === 'mixed-criticality-scheduler' || id === 'two-stage-mmu-walker') {
+      await page.locator('[data-id="' + id + '"]:not([data-state=hibernated]) canvas').waitFor()
+    } else await ready(id)
   }
   await writeFile(join(dir, 'scroll.json'), JSON.stringify(runs, null, 2) + '\n')
 })

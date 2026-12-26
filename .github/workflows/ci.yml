@@ -42,4 +42,5 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
       - run: npm run qa:mobile
+      - run: npm run qa:seasons
       - run: npm run qa:next

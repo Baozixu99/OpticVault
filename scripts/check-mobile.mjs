@@ -88,7 +88,7 @@ async function test(name) {
     await page.goto(site)
     const first = page.locator('.card[data-ready=true] canvas').first()
     await first.waitFor()
-    assert.equal(await page.locator('.card').count(), 27)
+    assert.equal(await page.locator('.card').count(), 33)
     assert(
       await page.evaluate(
         () =>
@@ -136,7 +136,7 @@ async function test(name) {
             : scrollY === 0,
         direction,
       )
-      const selector = direction === 1 ? 'soc-thermal-diffusion' : 'omni-modal-astrolabe'
+      const selector = direction === 1 ? 'sakura-hanaikada-stream' : 'omni-modal-astrolabe'
       await page
         .locator('.card[data-id=' + selector + '][data-ready=true] canvas')
         .first()

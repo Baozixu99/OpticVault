@@ -2,13 +2,13 @@
 
 [在线预览 Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub 源码仓库](https://github.com/Baozixu99/OpticVault) · [English](README.md)
 
-**27 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT
+**33 个可独立使用的 React 19 交互仿真组件** · TypeScript · MIT
 
 [![彩墨、粒子骑行、激光雷达规划和跨域门铃四宫格实拍](docs/screenshots/00-showreel-grid.webp)](https://baozixu99.github.io/OpticVault/?showreel=1&lang=zh)
 
 [打开四宫格实时演示](https://baozixu99.github.io/OpticVault/?showreel=1&lang=zh) · [录制演示视频](#录制演示视频) · [双语首发手册](docs/LAUNCH_KIT.md)
 
-陈列墙共 13 行、52 格，最后两行是新增的计算机系统微架构与实时内核专区。在 **24 号跨域共享内存与门铃中断舱** 打开双端洪泛并触发实时门铃，观察 P99 往返时延。接着在 25 号查看仲裁权重与截止期，在 26 号比较局部和随机跨页访存，最后按住 27 号的核心，观察热量扩散与降频保护。
+陈列墙共 16 行、64 格，第 12～13 行是系统微架构与实时内核专区，第 14～16 行是四季专区。在 **24 号跨域共享内存与门铃中断舱** 打开双端洪泛并触发实时门铃，观察 P99 往返时延。接着在 25 号查看仲裁权重与截止期，在 26 号比较局部和随机跨页访存，最后按住 27 号的核心，观察热量扩散与降频保护。
 
 在已配置 shadcn 的项目中执行以下命令，即可安装跨域共享内存组件。
 
@@ -126,12 +126,26 @@ export function MotionStudy() {
 | 25 | [混合关键级实时流量调度](src/capsules/25-mixed-criticality-scheduler/MixedCriticalityScheduler.tsx) | 空间数据 | 2×1 | Canvas 2D | 向 LC 队列注入洪峰，观察仲裁权重随水位改变，对照 HC 时延曲线与截止期。 |
 | 26 | [两阶段地址翻译与缓存一致性](src/capsules/26-two-stage-mmu-walker/TwoStageMmuWalker.tsx) | 计算光学 | 1×1 | Canvas 2D | 左侧局部访存、右侧随机跨页。刷新 TLB 后追踪 GVA → GPA → HPA 与 MESI 状态。 |
 | 27 | [异构 SoC 热扩散与 DVFS](src/capsules/27-soc-thermal-diffusion/SocThermalDiffusion.tsx) | 流体与场 | 1×1 | WebGL2 | 按住核心加热，双帧缓冲交替求解各向异性热传导。最高结温触发降频，降至阈值以下 12°C 后恢复。 |
+| 28 | [凝露与散景](src/capsules/28-coalescing-raindrop-bokeh/CoalescingRaindropBokeh.tsx) | 计算光学 | 2×1 | WebGL2 | 划过玻璃擦雾推落水珠，左右移动改变横风。 |
+| 29 | [雪檐与微雪崩](src/capsules/29-avalanche-snow-accumulation/AvalancheSnowAccumulation.tsx) | 流体与场 | 2×2 | Canvas 2D | 快扫雪檐卷起积雪。开启暖阳后移动光束，双击实验舱画布清空雪层。 |
+| 30 | [呵气冰窗](src/capsules/30-dendritic-frost-breath/DendriticFrostBreath.tsx) | 计算光学 | 1×1 | WebGL2 | 划动或按住融霜，移开后观察再结晶。 |
+| 31 | [雷暴击穿](src/capsules/31-dielectric-lightning-storm/DielectricLightningStorm.tsx) | 流体与场 | 1×1 | Canvas 2D | 点击设置下一次放电的引雷点。 |
+| 32 | [秋叶尾旋](src/capsules/32-aerodynamic-autumn-vortex/AerodynamicAutumnVortex.tsx) | 运动学 | 2×1 | Canvas 2D | 沿地面快速划动卷起落叶。 |
+| 33 | [樱吹雪与花筏](src/capsules/33-sakura-hanaikada-stream/SakuraHanaikadaStream.tsx) | 空间转场 | 2×1 | Canvas 2D | 上方挥动送风，划过水面用双涡拆散花筏。 |
 
 21 号使用可复现测试的程序化随机策略，22 号基于虚拟几何、射线和解析有向距离场，23 号力矩标签估算单位载荷下的归一化力臂。三者均用于教学和交互可视化。
 
 内置样本为模拟数据，FPS 和规模指标由组件在运行时报告。地球使用简化大陆轮廓。系统专区的时延、超期次数和结温反映仿真模型的运行情况。
 
 [系统专区浅色实拍](docs/screenshots/10-systems-light.webp) · [系统专区深色实拍](docs/screenshots/11-systems-dark.webp)
+
+## 四季大气与相变物理专区
+
+第 14～16 行共 12 格。先在 28 号的雾窗上划一道，观察滑落水滴如何吞并小水珠。右侧 29 号雪场跨两行，横扫雪檐可使积雪坍落。在实验舱开启暖阳融雪，或双击画布重新积雪。30 号冰窗可用指尖写字，移开后观察晶枝重新封冻。31 号点击引雷，32 号贴地挥动卷起落叶，33 号在溪面拨散花筏。
+
+每舱有 3 组预设。运行 `npm run build` 后执行 `npm run qa:seasons` 可复验相变、双主题亮度、帧率与兼容路径，结果见[交付报告](docs/QA.md)。
+
+[浅色光学实拍](docs/seasons/light.webp) · [深空辉光实拍](docs/seasons/dark.webp)
 
 ## 录制演示视频
 
@@ -168,14 +182,14 @@ npm run preview
 
 ## 接入 MCP Server
 
-**免克隆接入，需 Node.js 22 或更高版本。** [独立包](packages/opticvault-mcp/README.md)内置全部 27 份 TSX 源码、双语参数与预设。在已运行的 3.2 站点打开「接入指南 → MCP Server → npx」复制配置，即可从该站点获取固定版本归档。复制的配置通过 `PUBLIC_ORIGIN` 让嵌入链接和安装地址也指向该站点。下方示例适用于 3.2 已部署的项目网址。本地预览请改用本机地址并保持服务运行。
+**免克隆接入，需 Node.js 22 或更高版本。** [独立包](packages/opticvault-mcp/README.md)内置全部 33 份 TSX 源码、双语参数与预设。在已构建的四季版站点打开「接入指南 → MCP Server → npx」复制配置，即可从该站点获取固定版本归档。复制的配置通过 `PUBLIC_ORIGIN` 让嵌入链接和安装地址也指向该站点。下方示例适用于已部署 1.1.0 归档的站点。从 npm 启动全部 33 舱请用 `npx --yes opticvault-mcp@1.1.0`，旧版 1.0.0 包含原来的 27 舱。本地预览请改用本机地址并保持服务运行。
 
 ```json
 {
   "mcpServers": {
     "opticvault": {
       "command": "npx",
-      "args": ["--yes", "--package=https://baozixu99.github.io/OpticVault/mcp/opticvault-mcp-1.0.0.tgz", "opticvault-mcp"]
+      "args": ["--yes", "--package=https://baozixu99.github.io/OpticVault/mcp/opticvault-mcp-1.1.0.tgz", "opticvault-mcp"]
     }
   }
 }
@@ -184,7 +198,7 @@ npm run preview
 若需彻底离线启动，在接入指南下载归档和 SHA-256 文件，核对摘要后选择「离线包」。把示例路径改为本机绝对路径。子包无运行时依赖，stdio 工具从内置快照读取数据。此方式直接使用静态站点的归档，无需依赖 npm 公共仓库发布。
 
 ```sh
-npx --offline --yes --package=/absolute/path/to/opticvault-mcp-1.0.0.tgz opticvault-mcp
+npx --offline --yes --package=/absolute/path/to/opticvault-mcp-1.1.0.tgz opticvault-mcp
 ```
 
 需要切换数据源时才设置 `OPTICVAULT_REGISTRY_URL`，可填可信本地路径、文件 URL 或 HTTP(S) 地址。跨版本请用完整的 `mcp/catalog.json`，普通 `r/index.json` 镜像须与内置源码匹配。通过 `PUBLIC_ORIGIN` 单独设置生成的嵌入和安装链接的站点根地址。
@@ -223,6 +237,7 @@ npm run preview
 npm test
 npm run qa:ssr
 npm run qa:mobile
+npm run qa:seasons
 npm run qa:next
 npm run qa
 npm run qa:sharing

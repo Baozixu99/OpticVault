@@ -39,6 +39,13 @@ await run(async (page) => {
           .nth(mode === 'dark' ? 1 : 0)
           .evaluate((b) => b.click())
         await page.waitForTimeout(mode === 'light' ? 1150 : 650)
+        // Capture the conducting channel after the leader connects.
+        if (name === 'dielectric-lightning-storm')
+          await page.waitForFunction(
+            () =>
+              Number(document.querySelector('[data-id="dielectric-lightning-storm"] canvas')?.dataset.flash) >
+              0.58,
+          )
         const url = await card.locator('canvas').evaluate((c) => c.toDataURL('image/webp', 0.94))
         assert(
           url.startsWith('data:image/webp;base64,') && url.length > 1500,

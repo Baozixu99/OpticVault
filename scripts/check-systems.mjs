@@ -9,8 +9,8 @@ const out = resolve(process.env.QA_DIR ?? '.qa-reports')
 const downloads = join(out, 'offline')
 await mkdir(downloads, { recursive: true })
 const { items } = JSON.parse(await readFile('public/r/index.json', 'utf8'))
-assert.equal(items.length, 27)
-const wave = items.slice(23).map((i) => i.name)
+assert.equal(items.length, 33)
+const wave = items.slice(23, 27).map((i) => i.name)
 const [ipc, scheduler, mmu, thermal] = wave
 const themes = ['light', 'dark']
 const report = { mcp: await checkMcp(), scenes: [], offline: [] }
@@ -45,7 +45,7 @@ async function checkLinks(page, site) {
     await page.goto(site + '?lang=' + lang)
     await page.locator('.actions>button').first().click()
     const hosted = JSON.parse(await copy(page, '.mcp .copy')).mcpServers.opticvault
-    const archive = site + 'mcp/opticvault-mcp-1.0.0.tgz'
+    const archive = site + 'mcp/opticvault-mcp-1.1.0.tgz'
     assert.equal(hosted.command, 'npx')
     assert.equal(hosted.env.PUBLIC_ORIGIN, site)
     assert.deepEqual(hosted.args, ['--yes', '--package=' + archive, 'opticvault-mcp'])
@@ -55,7 +55,7 @@ async function checkLinks(page, site) {
     assert.deepEqual(offline.args, [
       '--offline',
       '--yes',
-      '--package=/absolute/path/to/opticvault-mcp-1.0.0.tgz',
+      '--package=/absolute/path/to/opticvault-mcp-1.1.0.tgz',
       'opticvault-mcp',
     ])
     await page.locator('.mcp-options button').last().click()
@@ -124,7 +124,9 @@ async function captureWall(page, site, theme) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(site + '?theme=' + theme)
   await page.mouse.move(3, 3)
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page
+    .locator('[data-id="' + ipc + '"]')
+    .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await page.waitForFunction(
     (ids) =>
       ids.every((id) => {

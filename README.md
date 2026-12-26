@@ -2,13 +2,13 @@
 
 [Live Demo](https://baozixu99.github.io/OpticVault/) · [llms.txt](https://baozixu99.github.io/OpticVault/llms.txt) · [GitHub](https://github.com/Baozixu99/OpticVault) · [简体中文](README.zh-CN.md)
 
-**27 interactive simulations for React 19** · TypeScript · MIT
+**33 interactive simulations for React 19** · TypeScript · MIT
 
 [![Color mixing, a particle cyclist, LiDAR navigation and IPC rings](docs/screenshots/00-showreel-grid.webp)](https://baozixu99.github.io/OpticVault/?showreel=1&lang=en)
 
 [Play the four live scenes](https://baozixu99.github.io/OpticVault/?showreel=1&lang=en) · [Record a clip](#record-a-clip) · [Launch kit](docs/LAUNCH_KIT.md)
 
-Explore 52 cells across 13 rows. The new systems and real-time kernel labs occupy the last two rows. In **24 · Cross-Domain IPC Rings**, flood both senders and trigger an RT doorbell. Track the P99 round-trip time. In 25, inject a traffic surge to see how the scheduler protects periodic control messages. Try random page accesses in 26, then hold a core in 27 to see heat spread and the clock slow down.
+Explore 64 cells across 16 rows. Systems and real-time kernel labs occupy rows 12–13, followed by the three seasonal rows. In **24 · Cross-Domain IPC Rings**, flood both senders and trigger an RT doorbell. Track the P99 round-trip time. In 25, inject a traffic surge to see how the scheduler protects periodic control messages. Try random page accesses in 26, then hold a core in 27 to see heat spread and the clock slow down.
 
 Install one component in a project configured for shadcn.
 
@@ -126,12 +126,26 @@ The display order below comes from `meta.order`. Directory prefixes are stable s
 | 25 | [Mixed-Criticality Scheduler](src/capsules/25-mixed-criticality-scheduler/MixedCriticalityScheduler.tsx) | Spatial data | 2×1 | Canvas 2D | Inject bursts into an LC queue and compare the HC latency trace with the deadline as the arbiter changes weights. |
 | 26 | [Two-Stage MMU Walker](src/capsules/26-two-stage-mmu-walker/TwoStageMmuWalker.tsx) | Optics | 1×1 | Canvas 2D | Compare local accesses on the left with random pages on the right. Flush the TLB and follow GVA → GPA → HPA and MESI states. |
 | 27 | [SoC Heat & DVFS](src/capsules/27-soc-thermal-diffusion/SocThermalDiffusion.tsx) | Fluids & fields | 1×1 | WebGL2 | Hold a core to heat it. Two FBOs solve anisotropic diffusion. The measured peak triggers DVFS, with a 12°C recovery margin. |
+| 28 | [Rain on Glass](src/capsules/28-coalescing-raindrop-bokeh/CoalescingRaindropBokeh.tsx) | Optics | 2×1 | WebGL2 | Wipe the mist and push drops together. Move sideways to steer the wind. |
+| 29 | [Snowdrift Lab](src/capsules/29-avalanche-snow-accumulation/AvalancheSnowAccumulation.tsx) | Fluids & fields | 2×2 | Canvas 2D | Flick a shelf. Steer the solar beam when enabled. Double-click the lab canvas to clear the drifts. |
+| 30 | [Frost Ferns](src/capsules/30-dendritic-frost-breath/DendriticFrostBreath.tsx) | Optics | 1×1 | WebGL2 | Draw or hold to melt ice. Lift to let the film refreeze. |
+| 31 | [Storm Leader](src/capsules/31-dielectric-lightning-storm/DielectricLightningStorm.tsx) | Fluids & fields | 1×1 | Canvas 2D | Click to place a lightning rod for the next discharge. |
+| 32 | [Autumn Vortex](src/capsules/32-aerodynamic-autumn-vortex/AerodynamicAutumnVortex.tsx) | Kinematics | 2×1 | Canvas 2D | Sweep the ground quickly to launch a vortex. |
+| 33 | [Petal Rafts](src/capsules/33-sakura-hanaikada-stream/SakuraHanaikadaStream.tsx) | Transitions | 2×1 | Canvas 2D | Brush the air for a gust or stir the water to separate rafts. |
 
 The arm uses a procedural stochastic policy. The flight planner uses simulated geometry, ray intersections and analytic signed distances. Hexapod torque labels estimate normalized lever arms under unit load. These are visual teaching models.
 
 Built-in sample data is synthetic. Components report measured frame rates and scene sizes at runtime. Coastlines are approximate. The systems labs simulate timing, page walks and temperature. Latencies, deadline counts and thermal readings describe those models only.
 
 [Systems labs in Light Optical](docs/screenshots/10-systems-light.webp) · [Systems labs in Dark Glow](docs/screenshots/11-systems-dark.webp)
+
+## Atmospheric & Seasonal Phase-Change Physics
+
+Rows 14–16 fill twelve cells. Wipe the glass in 28 and follow the merging droplets. On the right, 29 spans two rows. Flick a shelf to release snow, enable the solar beam to melt it, or double-click the lab canvas to start over. Draw a warm path in 30 and watch ice return. Place a lightning rod in 31, lift the carpet of leaves in 32, then stir the floating blossoms in 33.
+
+Each simulation has three presets. Run `npm run build` followed by `npm run qa:seasons` to check transitions, luminance, frame rates and renderer fallbacks. See [test results](docs/QA.md).
+
+[Light Optical capture](docs/seasons/light.webp) · [Dark Glow capture](docs/seasons/dark.webp)
 
 ## Record a clip
 
@@ -168,14 +182,14 @@ For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and 
 
 ## Connect an MCP client
 
-**Zero-clone setup, Node.js 22+.** The [standalone package](packages/opticvault-mcp/README.md) ships all 27 TSX files, bilingual controls and presets. In a running 3.2 build, open **Quick start → MCP Server → npx** and copy the configuration. It uses the versioned archive on that site and sets `PUBLIC_ORIGIN` so generated links open on the same host. The following example assumes that 3.2 has been deployed at the project URL. For a local preview, replace the base with the preview URL and keep the server running.
+**Zero-clone setup, Node.js 22+.** The [standalone package](packages/opticvault-mcp/README.md) ships all 33 TSX files, bilingual controls and presets. In a running build with the seasonal labs, open **Quick start → MCP Server → npx** and copy the configuration. It uses the versioned archive on that site and sets `PUBLIC_ORIGIN` so generated links open on the same host. The following example assumes that the site hosts the 1.1.0 archive. For npm, use `npx --yes opticvault-mcp@1.1.0` for all 33 entries. Version 1.0.0 contains the original 27. For a local preview, replace the base with the preview URL and keep the server running.
 
 ```json
 {
   "mcpServers": {
     "opticvault": {
       "command": "npx",
-      "args": ["--yes", "--package=https://baozixu99.github.io/OpticVault/mcp/opticvault-mcp-1.0.0.tgz", "opticvault-mcp"]
+      "args": ["--yes", "--package=https://baozixu99.github.io/OpticVault/mcp/opticvault-mcp-1.1.0.tgz", "opticvault-mcp"]
     }
   }
 }
@@ -184,7 +198,7 @@ For agent integration, pass [llms.txt](public/llms.txt) to select a capsule and 
 For a fully offline startup, download the archive and its SHA-256 file in Quick start, verify the checksum and use the **Offline** tab. Replace the placeholder with an absolute path. The package has no runtime dependencies. Its stdio tools read the bundled catalog in memory. The GitHub Pages URL points to an archive and does not require an npm registry publication.
 
 ```sh
-npx --offline --yes --package=/absolute/path/to/opticvault-mcp-1.0.0.tgz opticvault-mcp
+npx --offline --yes --package=/absolute/path/to/opticvault-mcp-1.1.0.tgz opticvault-mcp
 ```
 
 Set `OPTICVAULT_REGISTRY_URL` only to override the catalog with a trusted file or HTTP(S) URL. Use `mcp/catalog.json` for a new snapshot. An ordinary `r/index.json` mirror must match the packaged sources. Set `PUBLIC_ORIGIN` separately for the generated embed and install links.
@@ -223,6 +237,7 @@ Numerical regression covers cranks, links, flow, flocking, fracture seams, cloth
 npm test
 npm run qa:ssr
 npm run qa:mobile
+npm run qa:seasons
 npm run qa:next
 npm run qa
 npm run qa:sharing

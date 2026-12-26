@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url)
 const load = async (name) =>
   JSON.parse(await readFile(new URL('../public/r/' + name + '.json', import.meta.url), 'utf8'))
 const { items } = await load('index')
-assert.equal(items.length, 27)
+assert.equal(items.length, 33)
 for (const key of ['window', 'document', 'Path2D']) assert(!(key in globalThis), key + ' must not be mocked')
 const failures = []
 for (const { name } of items) {
@@ -21,6 +21,8 @@ for (const { name } of items) {
       files: [{ path, content }],
     } = await load(name)
     assert.match(content, /^(['"])use client\1;?\r?\n/, path + ' missing client boundary')
+    if (items.findIndex((item) => item.name === name) >= 27)
+      assert(content.startsWith("'use client';\n"), path + ' missing seasonal directive')
     const { code } = await transform(content, {
       sourcefile: path,
       loader: 'tsx',

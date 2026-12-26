@@ -42,7 +42,7 @@ export const dictionary = {
     mcpHosted:
       '需要 Node.js 22 或更高版本。复制到 MCP 客户端后，npx 从本站获取独立包。需保持本站可访问，本地预览地址仅限本机使用。',
     mcpDownload:
-      '下载下方归档并核对摘要。把示例中的文件路径改为本机绝对路径，即可离线启动 27 个组件的查询工具。',
+      '下载下方归档并核对摘要。把示例中的文件路径改为本机绝对路径，即可离线启动 33 个组件的查询工具。',
     mcpCopy: '复制 MCP 配置',
     copyEmbed: '复制嵌入代码',
     manual: '请手动复制',
@@ -77,6 +77,7 @@ export const dictionary = {
     select: '选择组件',
     back: '回到顶部',
     offline: '纯代码生成',
+    sweepSnow: '快划拨雪',
     drag: '拖动旋转',
     zoom: '滚轮缩放',
     scrub: '拖动滑轨 · Ctrl + 滚轮拆解',
@@ -125,7 +126,7 @@ export const dictionary = {
     mcpHosted:
       'Requires Node.js 22+. Copy this config into your MCP client. Keep this site reachable so npx can fetch the package. Local preview links work on this computer only.',
     mcpDownload:
-      'Download the archive and verify the checksum. Replace the example path with its absolute local path to use all 27 entries offline.',
+      'Download the archive and verify the checksum. Replace the example path with its absolute local path to use all 33 entries offline.',
     mcpCopy: 'Copy MCP config',
     copyEmbed: 'Copy embed code',
     manual: 'Copy manually',
@@ -161,6 +162,7 @@ export const dictionary = {
     select: 'Select component',
     back: 'Back to top',
     offline: 'Procedural rendering',
+    sweepSnow: 'Flick the snow',
     drag: 'Drag to rotate',
     zoom: 'wheel to zoom',
     scrub: 'Drag rail · Ctrl + wheel to split',

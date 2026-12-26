@@ -102,7 +102,7 @@ try {
     return checkMcp({ cwd: folder, entry, registry, offline, homepage: offline ? undefined : alternateHome })
   }
   const result = await check()
-  assert.equal(result.sources, 27)
+  assert.equal(result.sources, 33)
   await check(mirror)
   await check(pathToFileURL(join(install, 'data/catalog.json')).href)
   const bad = spawnSync(process.execPath, [entry], {

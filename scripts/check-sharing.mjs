@@ -5,7 +5,7 @@ import { run } from './browser.mjs'
 
 const output = process.env.QA_DIR ?? '.qa-reports'
 const registry = JSON.parse(await readFile('public/r/index.json', 'utf8'))
-assert.equal(registry.items.length, 27)
+assert.equal(registry.items.length, 33)
 const id = 'uav-lidar-esdf-planner'
 const shader = 'water-ripples-caustics'
 await mkdir(output, { recursive: true })

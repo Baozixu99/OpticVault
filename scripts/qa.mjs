@@ -7,7 +7,7 @@ const resultDir = process.env.QA_DIR ?? '.qa-reports'
 const screenshots = process.env.CAPTURE === '1'
 await mkdir(resultDir, { recursive: true })
 const index = JSON.parse(await readFile('public/r/index.json', 'utf8'))
-assert.equal(index.items.length, 27)
+assert.equal(index.items.length, 33)
 const checks = []
 await run(async (page) => {
   const el = (s) => page.locator(s)
@@ -36,8 +36,8 @@ await run(async (page) => {
     page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps })
   const picture = () => el('.stage canvas').evaluate((c) => c.toDataURL('image/webp', 0.8))
   await matrix(page)
-  assert.equal(await el('.card[data-gpu=true]').count(), 14)
-  assert.equal(await el('.card[data-gpu=false]').count(), 13)
+  assert.equal(await el('.card[data-gpu=true]').count(), 16)
+  assert.equal(await el('.card[data-gpu=false]').count(), 17)
   await idle(900)
   const first = el('.card').first()
   const astrolabe = await first.locator('canvas').elementHandle()
@@ -84,7 +84,7 @@ await run(async (page) => {
   )
   for (const i of [1, 2, 3, 4, 5]) {
     await el('nav button').nth(i).click()
-    assert.equal(await el('.card').count(), [0, 9, 6, 5, 5, 2][i])
+    assert.equal(await el('.card').count(), [0, 9, 7, 7, 7, 3][i])
   }
   await el('nav button').first().click()
   await el('.search input').fill('fabrik')
@@ -95,7 +95,7 @@ await run(async (page) => {
   assert.equal(await el('.guide select option').count(), index.items.length)
   const hosted = JSON.parse(await copy(el('.guide .mcp .copy')))
   assert.equal(hosted.mcpServers.opticvault.command, 'npx')
-  assert.match(hosted.mcpServers.opticvault.args[1], /\/mcp\/opticvault-mcp-1\.0\.0\.tgz$/)
+  assert.match(hosted.mcpServers.opticvault.args[1], /\/mcp\/opticvault-mcp-1\.1\.0\.tgz$/)
   await el('.guide .mcp-options button').last().click()
   const config = JSON.parse(await copy(el('.guide .mcp .copy')))
   assert.equal(config.mcpServers.opticvault.command, 'node')
@@ -144,7 +144,7 @@ await run(async (page) => {
   await page.waitForFunction(
     () =>
       document.querySelectorAll('.card[data-gpu=true][data-ready=true]').length === 6 &&
-      document.querySelectorAll('.card[data-gpu=false] canvas').length === 13,
+      document.querySelectorAll('.card[data-gpu=false] canvas').length === 17,
   )
   await idle(2100)
   await shot('01-light')
@@ -163,7 +163,7 @@ await run(async (page) => {
     await idle(380)
     const box = await stage.boundingBox()
     assert(box.width > 550 && box.height > (i === 4 ? 150 : 300))
-    if (registry.dependencies.length || [3, 5, 6, 13, 14, 15, 19, 27].includes(i)) {
+    if (registry.dependencies.length || [3, 5, 6, 13, 14, 15, 19, 27, 28, 30].includes(i)) {
       assert.ok(
         await stage.evaluate((c) => {
           const gl = c.getContext('webgl2')
